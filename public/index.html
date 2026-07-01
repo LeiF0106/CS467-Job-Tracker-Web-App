@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Tracker</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Topbar -->
+    <header class="topbar">
+        <div class="topbar-left">
+            <div class="logo">
+                <h2>Job Tracker</h2>
+            </div>
+            <input type="search" placeholder="Search applications, companies, skills...">
+        </div>
+        <div class="topbar-right">
+            <div class="divider"></div>
+            <button class="circle-button">AS</button>
+        </div>
+    </header>
+    <div class="container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-title">
+                <p>MENU</p>
+            </div>
+            <nav>
+                <a href="#" class="active">Dashboard</a>
+                <a href="#">My Applications</a>
+                <a href="#">Skills Matrix</a>
+                <a href="#">Networking Contacts</a>
+            </nav>
+        </aside>
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Dashboard for now, will dynamic change content with script -->
+            <section class="dashboard">
+                <div class="content-header">
+                    <div class="content-header-text">
+                        <h1>Dashboard</h1>
+                        <p>Track and manage your job applications.</p>
+                    </div>
+                    <button class="content-header-button">
+                        <span>+</span>
+                        <span>Add New Application</span>
+                    </button>
+                </div>
+                <div class="card">
+                    <h2>Recent Applications</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>COMPANY</th>
+                                <th>ROLE</th>
+                                <th>DATE APPLIED</th>
+                                <th>STATUS</th>
+                                <th>REQUIRED SKILLS</th>
+                            </tr>
+                        </thead>
+                        <tbody id="application-table">
+                        <!-- Backend will populate rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+<script src="app.js"></script>
+
+</body>
+</html>
