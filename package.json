@@ -22,6 +22,7 @@
   "homepage": "https://github.com/thalesofvan/CS467-Job-Tracker-Web-App#readme",
   "dependencies": {
     "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.3"
   }
