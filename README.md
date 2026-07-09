@@ -16,13 +16,13 @@ Built for CS 467 (Capstone) - Summer 2026.
 
 ## Endpoints
 
-Primary endpoint:
+### Primary endpoint:
 
 - `GET /`
 - URL: `http://localhost:3000/`
 - Response: `Server is running. Test the health status with GET /api/health`
 
-Health endpoint:
+### Health endpoint:
 
 - `GET /api/health`
 - URL: `http://localhost:3000/api/health`
@@ -33,6 +33,68 @@ Expected health response:
 {
 	"status": "ok",
 	"message": "Success, the API is running."
+}
+```
+
+### Register endpoint:
+- `POST /register`
+- URL: `http://localhost:3000/register`
+- Body: `{"username": your-username, "password": your-password}`
+
+Expected response:
+```json
+{
+	"accessToken": your-access-token
+}
+```
+You have to send the access token to subsequent requests in header like:
+```json
+{
+	"Authorization": "Bearer your-access-token",
+	"Content-Type": "application/json"
+}
+```
+
+### Login endpoint:
+- `POST /login`
+- URL: `http://localhost:3000/login`
+- Body: `{"username": your-username, "password": your-password}`
+
+Expected response:
+```json
+{
+	"accessToken": your-access-token
+}
+```
+You have to send the access token to subsequent requests in header like:
+```json
+{
+	"Authorization": "Bearer your-access-token",
+	"Content-Type": "application/json"
+}
+```
+
+### Logout endpoint:
+- `GET /logout`
+- URL: `http://localhost:3000/logout`
+
+Expected response: `Logged out successfully.`
+
+### Refresh endpoint:
+- `POST /refresh`
+- URL: `http://localhost:3000/refresh`
+
+Expected response:
+```json
+{
+	"accessToken": your-access-token
+}
+```
+You have to send the access token to subsequent requests in header like:
+```json
+{
+	"Authorization": "Bearer your-access-token",
+	"Content-Type": "application/json"
 }
 ```
 
@@ -48,6 +110,12 @@ To start the server:
 
 ```bash
 npm start
+```
+
+To start the dev server (includes usage of `.env.example`):.
+
+```bash
+npm run dev
 ```
 
 To shutdown the server:
