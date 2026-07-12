@@ -2,6 +2,8 @@ const express = require("express");
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const cookieParser = require('cookie-parser');
+const path = require("path");
+const Database = require("better-sqlite3");
 const app = express();
 const PORT = process.env.PORT || 3000;
 const REFRESH_TOKEN_SECRET = process.env.REFRESH_TOKEN_SECRET || "cs467-refresh-token-secret"
@@ -12,6 +14,101 @@ const ACCESS_TOKEN_EXPIRATION = process.env.ACCESS_TOKEN_EXPIRATION ||  "15m"
 
 app.use(express.json());
 app.use(cookieParser());
+
+const db = new Database(path.join(__dirname, "database.sqlite"));
+db.pragma("journal_mode = WAL");
+db.pragma("foreign_keys = ON"); // off by default in SQLite
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS users (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  username      TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS jobs (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  company      TEXT NOT NULL,
+  role         TEXT NOT NULL,
+  status       TEXT NOT NULL DEFAULT 'Applied'
+               CHECK (status IN ('Wishlist','Applied','Interviewing','Offer','Rejected')),
+  date_applied TEXT,
+  notes        TEXT,
+  created_at   TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS skills (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name          TEXT NOT NULL,
+  comfort_level INTEGER NOT NULL DEFAULT 0 CHECK (comfort_level BETWEEN 0 AND 100),
+  UNIQUE (user_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS job_skills (
+  job_id   INTEGER NOT NULL REFERENCES jobs(id)   ON DELETE CASCADE,
+  skill_id INTEGER NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+  PRIMARY KEY (job_id, skill_id)
+);
+
+CREATE TABLE IF NOT EXISTS contacts (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name       TEXT NOT NULL,
+  title      TEXT,
+  company    TEXT,
+  email      TEXT,
+  linkedin   TEXT,
+  notes      TEXT,
+  job_id     INTEGER REFERENCES jobs(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+`);
+
+// temp user until auth is wired to this table; routes use it via DEV_USER_ID
+db.prepare(
+	"INSERT OR IGNORE INTO users (id, username, password_hash) VALUES (1, 'dev', 'placeholder')"
+).run();
+
+app.use(express.static(path.join(__dirname, "public")));
+
+const DEV_USER_ID = 1;
+const STATUSES = ["Wishlist", "Applied", "Interviewing", "Offer", "Rejected"];
+
+app.get("/api/jobs", (_req, res) => {
+	const jobs = db.prepare(`
+		SELECT j.*,
+		       (SELECT GROUP_CONCAT(s.name, ', ')
+		          FROM job_skills js
+		          JOIN skills s ON s.id = js.skill_id
+		         WHERE js.job_id = j.id) AS skills
+		  FROM jobs j
+		 WHERE j.user_id = ?
+		 ORDER BY j.date_applied DESC, j.id DESC
+	`).all(DEV_USER_ID);
+	res.json(jobs);
+});
+
+app.post("/api/jobs", (req, res) => {
+	const { company, role, status, date_applied, notes } = req.body || {};
+
+	if (!company || !role) {
+		return res.status(400).json({ error: "company and role are required" });
+	}
+	if (status && !STATUSES.includes(status)) {
+		return res.status(400).json({ error: `status must be one of: ${STATUSES.join(", ")}` });
+	}
+
+	const result = db.prepare(`
+		INSERT INTO jobs (user_id, company, role, status, date_applied, notes)
+		VALUES (?, ?, ?, ?, ?, ?)
+	`).run(DEV_USER_ID, company, role, status || "Applied", date_applied || null, notes || null);
+
+	const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(result.lastInsertRowid);
+	res.status(201).json(job);
+});
 
 // token middleware
 const authenticateToken = (_req, res, next) => {
@@ -102,7 +199,7 @@ app.get("/logout", (_req, res) => {
 	var refreshToken = _req.cookies.refreshToken;
 	// remove from sqlite3
 	if (refreshTokens.has(refreshToken)) {
-		delete refreshTokens[refreshToken]
+		refreshTokens.delete(refreshToken);
 	}
 	// clear refresh cookie
 	res.clearCookie("refreshToken");

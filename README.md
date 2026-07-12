@@ -20,7 +20,7 @@ Built for CS 467 (Capstone) - Summer 2026.
 
 - `GET /`
 - URL: `http://localhost:3000/`
-- Response: `Server is running. Test the health status with GET /api/health`
+- Response: serves the Job Tracker web app from `public/`
 
 ### Health endpoint:
 
@@ -97,6 +97,20 @@ You have to send the access token to subsequent requests in header like:
 	"Content-Type": "application/json"
 }
 ```
+
+### Jobs endpoints:
+- `GET /api/jobs`
+- URL: `http://localhost:3000/api/jobs`
+
+Expected response: a JSON array of your job applications, newest first, with linked skills.
+
+- `POST /api/jobs`
+- URL: `http://localhost:3000/api/jobs`
+- Body: `{"company": "Acme Analytics", "role": "Data Analyst Intern", "status": "Applied", "date_applied": "2026-06-11"}`
+
+Expected response: the created job as JSON. `status` is optional and must be one of `Wishlist, Applied, Interviewing, Offer, Rejected` (defaults to `Applied`).
+
+The SQLite database file (`database.sqlite`) is created automatically on first start.
 
 ## Commands to get started
 
