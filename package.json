@@ -6,7 +6,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node --env-file=.env.example server.js"
   },
   "repository": {
     "type": "git",
@@ -19,9 +19,11 @@
   "bugs": {
     "url": "https://github.com/thalesofvan/CS467-Job-Tracker-Web-App/issues"
   },
-  "homepage": "https://github.com/thalesofvan/CS467-Job-Tracker-Web-App#readme"
-  ,
+  "homepage": "https://github.com/thalesofvan/CS467-Job-Tracker-Web-App#readme",
   "dependencies": {
-    "express": "^4.21.2"
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.3"
   }
 }
