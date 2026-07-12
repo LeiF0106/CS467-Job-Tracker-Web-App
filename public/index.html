@@ -27,16 +27,16 @@
                 <p>MENU</p>
             </div>
             <nav>
-                <a href="#" class="active">Dashboard</a>
-                <a href="#">My Applications</a>
-                <a href="#">Skills Matrix</a>
-                <a href="#">Networking Contacts</a>
+                <a href="#/dashboard" class="active">Dashboard</a>
+                <a href="#/applications">My Applications</a>
+                <a href="#/skills">Skills Matrix</a>
+                <a href="#/contacts">Networking Contacts</a>
             </nav>
         </aside>
         <!-- Main Content -->
         <main class="main-content">
             <!-- Dashboard for now, will dynamic change content with script -->
-            <section class="dashboard">
+            <section id="view-dashboard" class="dashboard view">
                 <div class="content-header">
                     <div class="content-header-text">
                         <h1>Dashboard</h1>
@@ -63,6 +63,33 @@
                         <!-- Backend will populate rows -->
                         </tbody>
                     </table>
+                </div>
+            </section>
+
+            <section id="view-applications" class="dashboard view" hidden>
+                <div class="content-header">
+                    <div class="content-header-text">
+                        <h1>My Applications</h1>
+                        <p>All your job applications in one place.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-skills" class="dashboard view" hidden>
+                <div class="content-header">
+                    <div class="content-header-text">
+                        <h1>Skills Matrix</h1>
+                        <p>Your proficiency levels and demand across applications.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-contacts" class="dashboard view" hidden>
+                <div class="content-header">
+                    <div class="content-header-text">
+                        <h1>Networking Contacts</h1>
+                        <p>People in your professional network.</p>
+                    </div>
                 </div>
             </section>
         </main>
