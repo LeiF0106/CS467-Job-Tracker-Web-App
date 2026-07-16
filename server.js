@@ -110,6 +110,112 @@ app.post("/api/jobs", (req, res) => {
 	res.status(201).json(job);
 });
 
+app.get("/api/skills", (_req, res) => {
+	const skills = db.prepare(`
+		SELECT s.id, s.name, s.comfort_level,
+		       COUNT(js.job_id) AS demand
+		  FROM skills s
+		  LEFT JOIN job_skills js ON js.skill_id = s.id
+		 WHERE s.user_id = ?
+		 GROUP BY s.id
+		 ORDER BY demand DESC, s.name ASC
+	`).all(DEV_USER_ID);
+	res.json(skills);
+});
+
+app.post("/api/skills", (req, res) => {
+	const { name, comfort_level } = req.body || {};
+	if (!name || !String(name).trim()) {
+		return res.status(400).json({ error: "name is required" });
+	}
+	const level = comfort_level === undefined ? 0 : Number(comfort_level);
+	if (!Number.isInteger(level) || level < 0 || level > 100) {
+		return res.status(400).json({ error: "comfort_level must be an integer from 0 to 100" });
+	}
+	try {
+		const result = db.prepare(
+			"INSERT INTO skills (user_id, name, comfort_level) VALUES (?, ?, ?)"
+		).run(DEV_USER_ID, String(name).trim(), level);
+		const skill = db.prepare("SELECT * FROM skills WHERE id = ?").get(result.lastInsertRowid);
+		res.status(201).json(skill);
+	} catch (err) {
+		if (err.code === "SQLITE_CONSTRAINT_UNIQUE") {
+			return res.status(409).json({ error: "skill already exists" });
+		}
+		return res.status(500).json({ error: "server error" });
+	}
+});
+
+app.put("/api/skills/:id", (req, res) => {
+	const skill = db.prepare("SELECT * FROM skills WHERE id = ? AND user_id = ?")
+		.get(req.params.id, DEV_USER_ID);
+	if (!skill) {
+		return res.status(404).json({ error: "skill not found" });
+	}
+	const { name, comfort_level } = req.body || {};
+	const newName = name === undefined ? skill.name : String(name).trim();
+	const newLevel = comfort_level === undefined ? skill.comfort_level : Number(comfort_level);
+	if (!newName) {
+		return res.status(400).json({ error: "name cannot be empty" });
+	}
+	if (!Number.isInteger(newLevel) || newLevel < 0 || newLevel > 100) {
+		return res.status(400).json({ error: "comfort_level must be an integer from 0 to 100" });
+	}
+	try {
+		db.prepare("UPDATE skills SET name = ?, comfort_level = ? WHERE id = ? AND user_id = ?")
+			.run(newName, newLevel, skill.id, DEV_USER_ID);
+	} catch (err) {
+		if (err.code === "SQLITE_CONSTRAINT_UNIQUE") {
+			return res.status(409).json({ error: "skill already exists" });
+		}
+		return res.status(500).json({ error: "server error" });
+	}
+	res.json(db.prepare("SELECT * FROM skills WHERE id = ?").get(skill.id));
+});
+
+app.delete("/api/skills/:id", (req, res) => {
+	const result = db.prepare("DELETE FROM skills WHERE id = ? AND user_id = ?")
+		.run(req.params.id, DEV_USER_ID);
+	if (result.changes === 0) {
+		return res.status(404).json({ error: "skill not found" });
+	}
+	res.status(204).end();
+});
+
+app.post("/api/jobs/:id/skills", (req, res) => {
+	const { name } = req.body || {};
+	if (!name || !String(name).trim()) {
+		return res.status(400).json({ error: "name is required" });
+	}
+	const job = db.prepare("SELECT id FROM jobs WHERE id = ? AND user_id = ?")
+		.get(req.params.id, DEV_USER_ID);
+	if (!job) {
+		return res.status(404).json({ error: "job not found" });
+	}
+	// reuse the skill if the user already has it, otherwise create it, then link
+	db.prepare("INSERT OR IGNORE INTO skills (user_id, name) VALUES (?, ?)")
+		.run(DEV_USER_ID, String(name).trim());
+	const skill = db.prepare("SELECT * FROM skills WHERE user_id = ? AND name = ?")
+		.get(DEV_USER_ID, String(name).trim());
+	db.prepare("INSERT OR IGNORE INTO job_skills (job_id, skill_id) VALUES (?, ?)")
+		.run(job.id, skill.id);
+	res.status(201).json(skill);
+});
+
+app.delete("/api/jobs/:jobId/skills/:skillId", (req, res) => {
+	const job = db.prepare("SELECT id FROM jobs WHERE id = ? AND user_id = ?")
+		.get(req.params.jobId, DEV_USER_ID);
+	if (!job) {
+		return res.status(404).json({ error: "job not found" });
+	}
+	const result = db.prepare("DELETE FROM job_skills WHERE job_id = ? AND skill_id = ?")
+		.run(job.id, req.params.skillId);
+	if (result.changes === 0) {
+		return res.status(404).json({ error: "link not found" });
+	}
+	res.status(204).end();
+});
+
 // token middleware
 const authenticateToken = (_req, res, next) => {
 	// get token from header

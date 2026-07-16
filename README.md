@@ -112,6 +112,35 @@ Expected response: the created job as JSON. `status` is optional and must be one
 
 The SQLite database file (`database.sqlite`) is created automatically on first start.
 
+### Skills endpoints:
+- `GET /api/skills`
+- URL: `http://localhost:3000/api/skills`
+
+Expected response: a JSON array of your skills, each with `comfort_level` (0-100) and `demand` (how many of your jobs are linked to that skill).
+
+- `POST /api/skills`
+- URL: `http://localhost:3000/api/skills`
+- Body: `{"name": "Python", "comfort_level": 85}`
+
+Expected response: the created skill as JSON. `comfort_level` is optional (defaults to 0). Returns `409` if the skill already exists.
+
+- `PUT /api/skills/:id`
+- Body: `{"comfort_level": 90}` (both fields optional: `name`, `comfort_level`)
+
+- `DELETE /api/skills/:id`
+
+Deleting a skill also removes its links to jobs.
+
+### Job-skill linking:
+- `POST /api/jobs/:id/skills`
+- Body: `{"name": "Python"}`
+
+Links the skill to the job, creating the skill first if it does not exist yet. Linked skills appear in the `skills` field of `GET /api/jobs`.
+
+- `DELETE /api/jobs/:jobId/skills/:skillId`
+
+Removes the link between the job and the skill (the skill itself is kept).
+
 ## Commands to get started
 
 To install dependencies:
