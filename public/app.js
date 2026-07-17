@@ -19,7 +19,7 @@ const ROUTES = {
 };
 
 function renderRoute() {
-	const hash = ROUTES[location.hash] ? location.hash : "#/dashboard";
+	const hash = ROUTES[location.hash] ? location.hash : "#/content";
 	const route = ROUTES[hash];
 
 	document.querySelectorAll(".view").forEach((v) => {
@@ -43,7 +43,7 @@ function el(tag, text) {
 }
 
 async function loadDashboard() {
-	const tbody = document.getElementById("application-table");
+	const tbody = document.getElementById("dashboard-application-table");
 	tbody.replaceChildren();
 
 	try {
