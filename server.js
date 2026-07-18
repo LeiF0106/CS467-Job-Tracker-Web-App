@@ -77,6 +77,31 @@ app.use(express.static(path.join(__dirname, "public")));
 const DEV_USER_ID = 1;
 const STATUSES = ["Wishlist", "Applied", "Interviewing", "Offer", "Rejected"];
 
+const getJobById = (jobId) => db.prepare(
+	`SELECT j.*,
+	        (SELECT GROUP_CONCAT(s.name, ', ')
+	           FROM job_skills js
+	           JOIN skills s ON s.id = js.skill_id
+	          WHERE js.job_id = j.id) AS skills
+	   FROM jobs j
+	  WHERE j.id = ? AND j.user_id = ?`
+).get(jobId, DEV_USER_ID);
+
+const getContactById = (contactId) => db.prepare(
+	"SELECT * FROM contacts WHERE id = ? AND user_id = ?"
+).get(contactId, DEV_USER_ID);
+
+const normalizeNullableText = (value) => {
+	if (value === undefined) {
+		return undefined;
+	}
+	if (value === null) {
+		return null;
+	}
+	const normalized = String(value).trim();
+	return normalized === "" ? null : normalized;
+};
+
 app.get("/api/jobs", (_req, res) => {
 	const jobs = db.prepare(`
 		SELECT j.*,
@@ -91,8 +116,8 @@ app.get("/api/jobs", (_req, res) => {
 	res.json(jobs);
 });
 
-app.post("/api/jobs", (req, res) => {
-	const { company, role, status, date_applied, notes } = req.body || {};
+app.post("/api/jobs", (_req, res) => {
+	const { company, role, status, date_applied, notes } = _req.body || {};
 
 	if (!company || !role) {
 		return res.status(400).json({ error: "company and role are required" });
@@ -106,8 +131,162 @@ app.post("/api/jobs", (req, res) => {
 		VALUES (?, ?, ?, ?, ?, ?)
 	`).run(DEV_USER_ID, company, role, status || "Applied", date_applied || null, notes || null);
 
-	const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(result.lastInsertRowid);
+	const job = getJobById(result.lastInsertRowid);
 	res.status(201).json(job);
+});
+
+app.get("/api/jobs/:id", (_req, res) => {
+	const job = getJobById(_req.params.id);
+	if (!job) {
+		return res.status(404).json({ error: "job not found" });
+	}
+	res.json(job);
+});
+
+app.put("/api/jobs/:id", (_req, res) => {
+	const job = getJobById(_req.params.id);
+	if (!job) {
+		return res.status(404).json({ error: "job not found" });
+	}
+
+	const { company, role, status, date_applied, notes } = _req.body || {};
+	const nextCompany = company === undefined ? job.company : String(company).trim();
+	const nextRole = role === undefined ? job.role : String(role).trim();
+	const nextStatus = status === undefined ? job.status : status;
+	const nextDateApplied = date_applied === undefined ? job.date_applied : normalizeNullableText(date_applied);
+	const nextNotes = notes === undefined ? job.notes : normalizeNullableText(notes);
+
+	if (!nextCompany) {
+		return res.status(400).json({ error: "company is required" });
+	}
+	if (!nextRole) {
+		return res.status(400).json({ error: "role is required" });
+	}
+	if (nextStatus && !STATUSES.includes(nextStatus)) {
+		return res.status(400).json({ error: `status must be one of: ${STATUSES.join(", ")}` });
+	}
+
+	db.prepare(`
+		UPDATE jobs
+		   SET company = ?, role = ?, status = ?, date_applied = ?, notes = ?
+		 WHERE id = ? AND user_id = ?
+	`).run(nextCompany, nextRole, nextStatus || "Applied", nextDateApplied, nextNotes, job.id, DEV_USER_ID);
+
+	res.json(getJobById(job.id));
+});
+
+app.delete("/api/jobs/:id", (_req, res) => {
+	const result = db.prepare("DELETE FROM jobs WHERE id = ? AND user_id = ?")
+		.run(_req.params.id, DEV_USER_ID);
+	if (result.changes === 0) {
+		return res.status(404).json({ error: "job not found" });
+	}
+	res.status(204).end();
+});
+
+app.get("/api/contacts", (_req, res) => {
+	const contacts = db.prepare(`
+		SELECT c.*,
+		       j.company AS job_company,
+		       j.role AS job_role
+		  FROM contacts c
+		  LEFT JOIN jobs j ON j.id = c.job_id
+		 WHERE c.user_id = ?
+		 ORDER BY c.created_at DESC, c.id DESC
+	`).all(DEV_USER_ID);
+	res.json(contacts);
+});
+
+app.post("/api/contacts", (_req, res) => {
+	const { name, title, company, email, linkedin, notes, job_id } = _req.body || {};
+
+	if (!name || !String(name).trim()) {
+		return res.status(400).json({ error: "name is required" });
+	}
+
+	if (job_id !== undefined && job_id !== null) {
+		const linkedJob = getJobById(job_id);
+		if (!linkedJob) {
+			return res.status(400).json({ error: "job_id must reference an existing job" });
+		}
+	}
+
+	const result = db.prepare(`
+		INSERT INTO contacts (user_id, name, title, company, email, linkedin, notes, job_id)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+	`).run(
+		DEV_USER_ID,
+		String(name).trim(),
+		normalizeNullableText(title),
+		normalizeNullableText(company),
+		normalizeNullableText(email),
+		normalizeNullableText(linkedin),
+		normalizeNullableText(notes),
+		job_id ?? null
+	);
+
+	res.status(201).json(getContactById(result.lastInsertRowid));
+});
+
+app.get("/api/contacts/:id", (_req, res) => {
+	const contact = getContactById(_req.params.id);
+	if (!contact) {
+		return res.status(404).json({ error: "contact not found" });
+	}
+	res.json(contact);
+});
+
+app.put("/api/contacts/:id", (_req, res) => {
+	const contact = getContactById(_req.params.id);
+	if (!contact) {
+		return res.status(404).json({ error: "contact not found" });
+	}
+
+	const { name, title, company, email, linkedin, notes, job_id } = _req.body || {};
+	const nextName = name === undefined ? contact.name : String(name).trim();
+	const nextTitle = title === undefined ? contact.title : normalizeNullableText(title);
+	const nextCompany = company === undefined ? contact.company : normalizeNullableText(company);
+	const nextEmail = email === undefined ? contact.email : normalizeNullableText(email);
+	const nextLinkedin = linkedin === undefined ? contact.linkedin : normalizeNullableText(linkedin);
+	const nextNotes = notes === undefined ? contact.notes : normalizeNullableText(notes);
+	const nextJobId = job_id === undefined ? contact.job_id : job_id;
+
+	if (!nextName) {
+		return res.status(400).json({ error: "name is required" });
+	}
+	if (nextJobId !== null && nextJobId !== undefined) {
+		const linkedJob = getJobById(nextJobId);
+		if (!linkedJob) {
+			return res.status(400).json({ error: "job_id must reference an existing job" });
+		}
+	}
+
+	db.prepare(`
+		UPDATE contacts
+		   SET name = ?, title = ?, company = ?, email = ?, linkedin = ?, notes = ?, job_id = ?
+		 WHERE id = ? AND user_id = ?
+	`).run(
+		nextName,
+		nextTitle,
+		nextCompany,
+		nextEmail,
+		nextLinkedin,
+		nextNotes,
+		nextJobId ?? null,
+		contact.id,
+		DEV_USER_ID
+	);
+
+	res.json(getContactById(contact.id));
+});
+
+app.delete("/api/contacts/:id", (_req, res) => {
+	const result = db.prepare("DELETE FROM contacts WHERE id = ? AND user_id = ?")
+		.run(_req.params.id, DEV_USER_ID);
+	if (result.changes === 0) {
+		return res.status(404).json({ error: "contact not found" });
+	}
+	res.status(204).end();
 });
 
 app.get("/api/skills", (_req, res) => {
