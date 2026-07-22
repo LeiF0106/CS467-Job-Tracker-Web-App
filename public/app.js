@@ -12,6 +12,10 @@ async function api(path, options = {}) {
 
 // hash routing (#/dashboard) so refresh and back/forward work with no server config
 const ROUTES = {
+	// temporary routes to review the login & register page
+	"#/login": { viewId: "view-login", load: null, public: true },
+	"#/register": {viewId: "view-register", load: null, public: true},
+	// temporary code end here ////////////////////////////
 	"#/dashboard": { viewId: "view-dashboard", load: loadDashboard },
 	"#/applications": { viewId: "view-applications", load: null },
 	"#/skills": { viewId: "view-skills", load: null },
@@ -19,7 +23,13 @@ const ROUTES = {
 };
 
 function renderRoute() {
-	const hash = ROUTES[location.hash] ? location.hash : "#/content";
+	// temporary code for review the login & register pages
+	const hash = ROUTES[location.hash] ? location.hash : "#/login";
+	const appShell = document.getElementById("app-shell");
+	const isAuthPage = hash === "#/login" || hash === "#/register";
+	if (appShell) appShell.hidden = isAuthPage;
+	// temporary code end here ////////////////////////////
+	//const hash = ROUTES[location.hash] ? location.hash : "#/content";
 	const route = ROUTES[hash];
 
 	document.querySelectorAll(".view").forEach((v) => {
@@ -33,7 +43,25 @@ function renderRoute() {
 }
 
 window.addEventListener("hashchange", renderRoute);
-document.addEventListener("DOMContentLoaded", renderRoute);
+// code below comment out to allow adding new handler for password hidden toggle
+// will be cleaned when integrating backend
+//document.addEventListener("DOMContentLoaded", renderRoute);
+// this is the code to allow password hidden toggle
+document.addEventListener("DOMContentLoaded", () => {
+	renderRoute();
+	setupPasswordToggle(
+		"toggle-password-button",
+		"login-password"
+	);
+	setupPasswordToggle(
+		"toggle-register-password-button",
+		"register-password"
+	);
+	setupPasswordToggle(
+		"toggle-register-confirm-password-button",
+		"register-confirm-password"
+	);
+});
 
 // textContent (not innerHTML) so user-entered data can't inject markup
 function el(tag, text) {
@@ -74,4 +102,24 @@ function fullWidthRow(message) {
 	cell.colSpan = 5;
 	row.append(cell);
 	return row;
+}
+
+// password toggle helper function
+function setupPasswordToggle(buttonId, inputId) {
+	const toggleButton = document.getElementById(buttonId);
+	const passwordInput = document.getElementById(inputId);
+	if (!toggleButton || !passwordInput) return;
+	toggleButton.addEventListener("click", () => {
+		const passwordIsHidden = passwordInput.type === "password";
+		passwordInput.type = passwordIsHidden ? "text" : "password";
+		toggleButton.classList.toggle("password-visible", passwordIsHidden);
+		toggleButton.setAttribute(
+			"aria-pressed",
+			String(passwordIsHidden)
+		);
+		toggleButton.setAttribute(
+			"aria-label",
+			passwordIsHidden ? "Hide password" : "Show password"
+		);
+	});
 }

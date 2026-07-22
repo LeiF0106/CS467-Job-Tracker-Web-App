@@ -7,210 +7,368 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <!-- Topbar -->
-    <header class="topbar">
-        <div class="topbar-left">
-            <div class="logo">
-                <h2>Job Tracker</h2>
+
+    <!-- Login View -->
+    <section id="view-login" class="view auth-view" hidden>
+        <div class="auth-container">
+            <div class="auth-title">
+                <h1>Job Tracker</h1>
             </div>
-            <input type="search" placeholder="Search applications, companies, skills...">
-        </div>
-        <div class="topbar-right">
-            <button class="circle-button">AS</button>
-        </div>
-    </header>
-    <div class="container">
-        <!-- Sidebar -->
-        <aside class="sidebar">
-            <div class="sidebar-title">
-                <p>MENU</p>
-            </div>
-            <nav>
-                <a href="#/dashboard" class="active">Dashboard</a>
-                <a href="#/applications">My Applications</a>
-                <a href="#/skills">Skills Matrix</a>
-                <a href="#/contacts">Networking Contacts</a>
-            </nav>
-        </aside>
-        <!-- Main Content -->
-        <main class="main-content">
-
-            <!-- Dashboard View -->
-            <section id="view-dashboard" class="content view">
-                <div class="content-header">
-                    <div class="content-header-text">
-                        <h1>Dashboard</h1>
-                        <p>Track and manage your job applications.</p>
-                    </div>
-                    <button class="content-header-button">
-                        <span>+</span>
-                        <span>Add New Application</span>
-                    </button>
+            <div class="auth-card">
+                <div class="auth-card-header">
+                    <h2>Welcome back</h2>
+                    <p>Sign in to your account to continue.</p>
                 </div>
-                <!-- Summary Cards -->
-                <div class="summary-cards">
-                    <div class="summary-card">
-                        <p>Total Applications</p>
-                        <h2 id="total-count">0</h2>
+                <form id="login-form" class="auth-form">
+                    <div class="auth-form-group">
+                        <label for="login-username">Username</label>
+                        <input
+                            type="text"
+                            id="login-username"
+                            name="username"
+                            placeholder="Your username"
+                            autocomplete="username"
+                            required
+                        >
                     </div>
-                    <div class="summary-card">
-                        <p>Interviewing</p>
-                        <h2 id="interview-count">0</h2>
-                    </div>
-                    <div class="summary-card">
-                        <p>Offers</p>
-                        <h2 id="offer-count">0</h2>
-                    </div>
-                    <div class="summary-card">
-                        <p>Applied</p>
-                        <h2 id="applied-count">0</h2>
-                    </div>
-                </div>
-                <!-- Dashboard Table -->
-                <div class="card dashboard-card">
-                    <h2>Recent Applications</h2>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>COMPANY</th>
-                                <th>ROLE</th>
-                                <th>DATE APPLIED</th>
-                                <th>STATUS</th>
-                                <th>REQUIRED SKILLS</th>
-                            </tr>
-                        </thead>
-                        <tbody id="dashboard-application-table">
-                        <!-- Backend will populate rows -->
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- My Application View -->
-            <section id="view-applications" class="content view" hidden>
-                <div class="content-header">
-                    <div class="content-header-text">
-                        <h1>My Applications</h1>
-                        <p>All your job applications in one place.</p>
-                    </div>
-                    <button class="content-header-button">
-                        <span>+</span>
-                        <span>Add New Application</span>
-                    </button>
-                </div>
-                <!-- Filter Bar -->
-                <div class="filter-bar">
-                    <button class="active" data-filter="all">All</button>
-                    <button data-filter="wishlist">Wishlist</button>
-                    <button data-filter="applied">Applied</button>
-                    <button data-filter="interviewing">Interviewing</button>
-                    <button data-filter="offer">Offer</button>
-                    <button data-filter="rejected">Rejected</button>
-                </div>
-                <!-- Application Table -->
-                <div class="card application-card">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>COMPANY</th>
-                                <th>ROLE</th>
-                                <th>DATE APPLIED</th>
-                                <th>STATUS</th>
-                                <th>REQUIRED SKILLS</th>
-                            </tr>
-                        </thead>
-                        <tbody id="application-table">
-                        <!-- Backend will populate rows -->
-                        <td>Replace this with backend connection</td>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- Skill Matrix View -->
-            <section id="view-skills" class="content view" hidden>
-                <div class="content-header">
-                    <div class="content-header-text">
-                        <h1>Skills Matrix</h1>
-                        <p>Your proficiency levels and demand across applications.</p>
-                    </div>
-                </div>
-                <!-- Skills Matrix -->
-                <div class="skills-grid">
-                    <!-- Skill Proficiency -->
-                    <div class="card skills-card">
-                        <h2>Skill Proficiency</h2>
-                        <div id="skill-proficiency-list" class="skills-card-content">
-                            <!-- Backend will populate items -->
-                            <!-- Use following as template -->
-                            <div class="skill-category">
-                                <p class="skill-category-title">LANGUAGE</p>
-                                <div class="skill-item">
-                                    <div class="skill-label">
-                                        <span class="skill-name">Python</span>
-                                        <span>85%</span>
-                                    </div>
-                                    <div class="percentage-bar">
-                                        <div class="percentage" style="width: 85%"></div>
-                                    </div>
-                                </div>
-                            </div>
+                    <div class="auth-form-group">
+                        <label for="login-password">Password</label>
+                        <div class="password-field">
+                            <input
+                                type="password"
+                                id="login-password"
+                                name="password"
+                                placeholder="••••••••"
+                                autocomplete="current-password"
+                                required
+                            >
+                            <button
+                                type="button"
+                                id="toggle-password-button"
+                                class="password-toggle-button"
+                                aria-label="Show password"
+                                aria-pressed="false"
+                            >
+                                <span class="password-eye-icon" aria-hidden="true"></span>
+                            </button>
                         </div>
                     </div>
-                    <!-- Demand in Your Applications -->
-                    <div class="card skills-card">
-                        <h2>Demand in Your Application</h2>
-                        <div id="skill-demand-list" class="skills-card-content">
-                            <!-- Backend will populate items -->
-                            <!-- Use following as template -->
-                            <div class="demand-item">
-                                <span class="demand-skill">Python</span>
-                                <div class="percentage-bar">
-                                    <div class="percentage demand-percentage" style="width: 67%"></div>
-                                </div>
-                                <span class="demand-count">2 apps</span>
-                            </div>
+                    <p
+                        id="login-error"
+                        class="auth-error-message"
+                        role="alert"
+                        hidden
+                    >Invalid username or password.</p>
+                    <button type="submit" class="auth-submit-button">Sign in</button>
+                </form>
+                <div class="auth-divider"></div>
+                <div class="auth-bottom-panel">
+                    <span>Don't have an account?</span>
+                    <a href="#/register" class="auth-toggle-button">
+                        Register
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Register View -->
+    <section id="view-register" class="view auth-view" hidden>
+        <div class="auth-container">
+            <div class="auth-title">
+                <h1>Job Tracker</h1>
+            </div>
+            <div class="auth-card">
+                <div class="auth-card-header">
+                    <h2>Create account</h2>
+                    <p>Start tracking your job applications.</p>
+                </div>
+                <form id="register-form" class="auth-form">
+                    <div class="auth-form-group">
+                        <label for="register-username">Username</label>
+                        <input
+                            type="text"
+                            id="register-username"
+                            name="username"
+                            placeholder="Choose a username"
+                            autocomplete="username"
+                            required
+                        >
+                    </div>
+                    <div class="auth-form-group">
+                        <label for="register-password">Password</label>
+                        <div class="password-field">
+                            <input
+                                type="password"
+                                id="register-password"
+                                name="password"
+                                placeholder="••••••••"
+                                autocomplete="new-password"
+                                required
+                            >
+                            <button
+                                type="button"
+                                id="toggle-register-password-button"
+                                class="password-toggle-button"
+                                aria-label="Show password"
+                                aria-pressed="false"
+                            >
+                                <span class="password-eye-icon" aria-hidden="true"></span>
+                            </button>
                         </div>
                     </div>
-                </div>
-            </section>
-
-            <!-- Networking Contacts View -->
-            <section id="view-contacts" class="content view" hidden>
-                <div class="content-header">
-                    <div class="content-header-text">
-                        <h1>Networking Contacts</h1>
-                        <p>People in your professional network.</p>
+                    <div class="auth-form-group">
+                        <label for="register-confirm-password">Confirm Password</label>
+                        <div class="password-field">
+                            <input
+                                type="password"
+                                id="register-confirm-password"
+                                name="confirmPassword"
+                                placeholder="••••••••"
+                                autocomplete="new-password"
+                                required
+                            >
+                            <button
+                                type="button"
+                                id="toggle-register-confirm-password-button"
+                                class="password-toggle-button"
+                                aria-label="Show password"
+                                aria-pressed="false"
+                            >
+                                <span class="password-eye-icon" aria-hidden="true"></span>
+                            </button>
+                        </div>
                     </div>
+                    <p
+                        id="register-error"
+                        class="auth-error-message"
+                        role="alert"
+                        hidden
+                    >Username has been used.</p>
+                    <button type="submit" class="auth-submit-button">Create Account</button>
+                </form>
+                <div class="auth-divider"></div>
+                <div class="auth-bottom-panel">
+                    <span>Already have an account?</span>
+                    <a href="#/login" class="auth-toggle-button">
+                        Sign in
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Application Main Layout -->
+    <div id="app-shell">
+        <!-- Topbar -->
+        <header class="topbar">
+            <div class="topbar-left">
+                <div class="logo">
+                    <h2>Job Tracker</h2>
+                </div>
+                <input type="search" placeholder="Search applications, companies, skills...">
+            </div>
+            <div class="topbar-right">
+                <button class="circle-button">AS</button>
+            </div>
+        </header>
+        <div class="container">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-title">
+                    <p>MENU</p>
+                </div>
+                <nav>
+                    <a href="#/dashboard" class="active">Dashboard</a>
+                    <a href="#/applications">My Applications</a>
+                    <a href="#/skills">Skills Matrix</a>
+                    <a href="#/contacts">Networking Contacts</a>
+                </nav>
+            </aside>
+            <!-- Main Content -->
+            <main class="main-content">
+
+                <!-- Dashboard View -->
+                <section id="view-dashboard" class="content view">
+                    <div class="content-header">
+                        <div class="content-header-text">
+                            <h1>Dashboard</h1>
+                            <p>Track and manage your job applications.</p>
+                        </div>
                         <button class="content-header-button">
-                        <span>+</span>
-                        <span>Add Contact</span>
-                    </button>
-                </div>
-                <div id="contacts-list" class="contacts-list">
-                    <!-- Backend will populate items -->
-                    <!-- Use following as template -->
-                    <div class="card contact-card">
-                        <div class="contact-avatar">JS</div>
-                        <div class="contact-details">
-                            <div class="contact-heading">
-                                <span class="contact-name">John Smith</span>
-                                <span class="contact-role">
-                                    Senior Engineer · Northwind Tech
-                                </span>
+                            <span>+</span>
+                            <span>Add New Application</span>
+                        </button>
+                    </div>
+                    <!-- Summary Cards -->
+                    <div class="summary-cards">
+                        <div class="summary-card">
+                            <p>Total Applications</p>
+                            <h2 id="total-count">0</h2>
+                        </div>
+                        <div class="summary-card">
+                            <p>Interviewing</p>
+                            <h2 id="interview-count">0</h2>
+                        </div>
+                        <div class="summary-card">
+                            <p>Offers</p>
+                            <h2 id="offer-count">0</h2>
+                        </div>
+                        <div class="summary-card">
+                            <p>Applied</p>
+                            <h2 id="applied-count">0</h2>
+                        </div>
+                    </div>
+                    <!-- Dashboard Table -->
+                    <div class="card dashboard-card">
+                        <h2>Recent Applications</h2>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>COMPANY</th>
+                                    <th>ROLE</th>
+                                    <th>DATE APPLIED</th>
+                                    <th>STATUS</th>
+                                    <th>REQUIRED SKILLS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashboard-application-table">
+                            <!-- Backend will populate rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- My Application View -->
+                <section id="view-applications" class="content view" hidden>
+                    <div class="content-header">
+                        <div class="content-header-text">
+                            <h1>My Applications</h1>
+                            <p>All your job applications in one place.</p>
+                        </div>
+                        <button class="content-header-button">
+                            <span>+</span>
+                            <span>Add New Application</span>
+                        </button>
+                    </div>
+                    <!-- Filter Bar -->
+                    <div class="filter-bar">
+                        <button class="active" data-filter="all">All</button>
+                        <button data-filter="wishlist">Wishlist</button>
+                        <button data-filter="applied">Applied</button>
+                        <button data-filter="interviewing">Interviewing</button>
+                        <button data-filter="offer">Offer</button>
+                        <button data-filter="rejected">Rejected</button>
+                    </div>
+                    <!-- Application Table -->
+                    <div class="card application-card">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>COMPANY</th>
+                                    <th>ROLE</th>
+                                    <th>DATE APPLIED</th>
+                                    <th>STATUS</th>
+                                    <th>REQUIRED SKILLS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="application-table">
+                            <!-- Backend will populate rows -->
+                            <td>Replace this with backend connection</td>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Skill Matrix View -->
+                <section id="view-skills" class="content view" hidden>
+                    <div class="content-header">
+                        <div class="content-header-text">
+                            <h1>Skills Matrix</h1>
+                            <p>Your proficiency levels and demand across applications.</p>
+                        </div>
+                        <button class="content-header-button">
+                            <span>+</span>
+                            <span>Add Skill</span>
+                        </button>
+                    </div>
+                    <!-- Skills Matrix -->
+                    <div class="skills-grid">
+                        <!-- Skill Proficiency -->
+                        <div class="card skills-card">
+                            <h2>Skill Proficiency</h2>
+                            <div id="skill-proficiency-list" class="skills-card-content">
+                                <!-- Backend will populate items -->
+                                <!-- Use following as template -->
+                                <div class="skill-category">
+                                    <p class="skill-category-title">LANGUAGE</p>
+                                    <div class="skill-item">
+                                        <div class="skill-label">
+                                            <span class="skill-name">Python</span>
+                                            <span>85%</span>
+                                        </div>
+                                        <div class="percentage-bar">
+                                            <div class="percentage" style="width: 85%"></div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="contact-links">
-                                <span>john.smith@northwindtech.com</span>
-                                <a href="#">linkedin.com/in/johnsmith</a>
-                            </div>
-                            <div class="contact-notes">
-                                Met at campus career fair. Offered to refer.
+                        </div>
+                        <!-- Demand in Your Applications -->
+                        <div class="card skills-card">
+                            <h2>Demand in Your Application</h2>
+                            <div id="skill-demand-list" class="skills-card-content">
+                                <!-- Backend will populate items -->
+                                <!-- Use following as template -->
+                                <div class="demand-item">
+                                    <span class="demand-skill">Python</span>
+                                    <div class="percentage-bar">
+                                        <div class="percentage demand-percentage" style="width: 67%"></div>
+                                    </div>
+                                    <span class="demand-count">2 apps</span>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            </section>
-        </main>
+                </section>
+
+                <!-- Networking Contacts View -->
+                <section id="view-contacts" class="content view" hidden>
+                    <div class="content-header">
+                        <div class="content-header-text">
+                            <h1>Networking Contacts</h1>
+                            <p>People in your professional network.</p>
+                        </div>
+                            <button class="content-header-button">
+                            <span>+</span>
+                            <span>Add Contact</span>
+                        </button>
+                    </div>
+                    <div id="contacts-list" class="contacts-list">
+                        <!-- Backend will populate items -->
+                        <!-- Use following as template -->
+                        <div class="card contact-card">
+                            <div class="contact-avatar">JS</div>
+                            <div class="contact-details">
+                                <div class="contact-heading">
+                                    <span class="contact-name">John Smith</span>
+                                    <span class="contact-role">
+                                        Senior Engineer · Northwind Tech
+                                    </span>
+                                </div>
+                                <div class="contact-links">
+                                    <span>john.smith@northwindtech.com</span>
+                                    <a href="#">linkedin.com/in/johnsmith</a>
+                                </div>
+                                <div class="contact-notes">
+                                    Met at campus career fair. Offered to refer.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
     </div>
 
 <script src="app.js"></script>
