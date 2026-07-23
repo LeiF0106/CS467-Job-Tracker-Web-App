@@ -1121,6 +1121,459 @@
     </form>
 </dialog>
 
+<!-- Edit Applicaiton Dialog -->
+<dialog id="edit-application-dialog" class="modal-dialog">
+    <form id="edit-application-form" class="modal-form">
+        <div class="modal-header">
+            <h2>Edit Application</h2>
+            <button
+                type="button"
+                id="close-edit-application"
+                class="modal-close-button"
+                aria-label="Close edit application form"
+            >
+                <span
+                    class="modal-close-icon" aria-hidden="true"></span>
+            </button>
+        </div>
+        <div class="modal-body">
+            <!-- Backend will populate existing data -->
+            <div class="modal-form-grid">
+                <div class="modal-form-group">
+                    <label for="edit-application-company">Company</label>
+                    <input
+                        type="text"
+                        id="edit-application-company"
+                        name="company"
+                        placeholder="Company name"
+                        autocomplete="organization"
+                        required
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="edit-application-role">Role</label>
+                    <input
+                        type="text"
+                        id="edit-application-role"
+                        name="role"
+                        placeholder="Job title"
+                        autocomplete="organization-title"
+                        required
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="edit-application-date">Date Applied</label>
+                    <input
+                        type="date"
+                        id="edit-application-date"
+                        name="dateApplied"
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="edit-application-status">Status</label>
+                    <select
+                        id="edit-application-status"
+                        name="status"
+                        required
+                    >
+                        <option value="Wishlist">Wishlist</option>
+                        <option value="Applied" selected>Applied</option>
+                        <option value="Interviewing">Interviewing</option>
+                        <option value="Offer">Offer</option>
+                        <option value="Rejected">Rejected</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-form-group skills-selector-group">
+                <div class="skills-selector-header">
+                    <label>Required Skills</label>
+                    <button
+                        type="button"
+                        class="add-skill-link open-add-skill"
+                    >
+                        <span aria-hidden="true">+</span>
+                        <span>Add new skill</span>
+                    </button>
+                </div>
+                <div
+                    id="edit-application-skill-options"
+                    class="skill-options"
+                    role="group"
+                    aria-label="Select required skills"
+                >
+                    <!-- Backend will populate skill buttons -->
+                    <!-- Temporary preview examples -->
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="1"
+                        aria-pressed="false"
+                    >
+                        Python
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="2"
+                        aria-pressed="false"
+                    >
+                        JavaScript
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="3"
+                        aria-pressed="false"
+                    >
+                        SQL
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="4"
+                        aria-pressed="false"
+                    >
+                        React
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="5"
+                        aria-pressed="false"
+                    >
+                        CSS
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="6"
+                        aria-pressed="false"
+                    >
+                        Docker
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="7"
+                        aria-pressed="false"
+                    >
+                        AWS
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="8"
+                        aria-pressed="false"
+                    >
+                        Tableau
+                    </button>
+                </div>
+            </div>
+            <p
+                id="edit-application-error"
+                class="modal-error-message"
+                role="alert"
+                hidden
+            ></p>
+        </div>
+        <div class="modal-footer">
+            <button
+                type="button"
+                id="cancel-edit-application"
+                class="modal-secondary-button"
+            >
+                Cancel
+            </button>
+            <button
+                type="submit"
+                class="modal-primary-button"
+            >
+                Save Changes
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Edit Contact Dialog -->
+<dialog id="edit-contact-dialog" class="modal-dialog">
+    <form id="edit-contact-form" class="modal-form">
+        <div class="modal-header">
+            <h2>Edit Contact</h2>
+            <button
+                type="button"
+                id="close-edit-contact"
+                class="modal-close-button"
+                aria-label="Close edit contact form"
+            >
+                <span class="modal-close-icon" aria-hidden="true"></span>
+            </button>
+        </div>
+        <div class="modal-body">
+            <!-- Backend will populate existing data -->
+            <div class="modal-form-grid">
+                <div class="modal-form-group">
+                    <label for="edit-contact-name">Name</label>
+                    <input
+                        type="text"
+                        id="edit-contact-name"
+                        name="name"
+                        placeholder="Full name"
+                        autocomplete="name"
+                        required
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="edit-contact-company">Company</label>
+                    <input
+                        type="text"
+                        id="edit-contact-company"
+                        name="company"
+                        placeholder="Company name"
+                        autocomplete="organization"
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="edit-contact-role">Role</label>
+                    <input
+                        type="text"
+                        id="edit-contact-role"
+                        name="title"
+                        placeholder="Their role"
+                        autocomplete="organization-title"
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="edit-contact-email">Email</label>
+                    <input
+                        type="email"
+                        id="edit-contact-email"
+                        name="email"
+                        placeholder="email@example.com"
+                        autocomplete="email"
+                    >
+                </div>
+            </div>
+            <div class="modal-form-fields">
+                <div class="modal-form-group">
+                    <label for="edit-contact-linkedin">LinkedIn</label>
+                    <input
+                        type="url"
+                        id="edit-contact-linkedin"
+                        name="linkedin"
+                        placeholder="linkedin.com/in/username"
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="edit-contact-notes">Notes</label>
+                    <textarea
+                        id="edit-contact-notes"
+                        name="notes"
+                        placeholder="How you met, next steps..."
+                        rows="4"
+                    ></textarea>
+                </div>
+            </div>
+            <p
+                id="edit-contact-error"
+                class="modal-error-message"
+                role="alert"
+                hidden
+            ></p>
+        </div>
+        <div class="modal-footer">
+            <button
+                type="button"
+                id="cancel-edit-contact"
+                class="modal-secondary-button"
+            >
+                Cancel
+            </button>
+            <button
+                type="submit"
+                class="modal-primary-button"
+            >
+                Save Changes
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Delete Confirmation Dialog -->
+<dialog id="delete-confirm-dialog" class="modal-dialog delete-confirm-dialog">
+    <form id="delete-confirm-form" class="modal-form">
+        <div class="modal-header">
+            <h2>Confirm Delete</h2>
+            <button
+                type="button"
+                id="close-delete-confirm"
+                class="modal-close-button"
+                aria-label="Close delete confirmation dialog"
+            >
+                <span class="modal-close-icon" aria-hidden="true"></span>
+            </button>
+        </div>
+        <div class="modal-body">
+            <p
+                id="delete-confirm-message"
+                class="delete-confirm-message"
+            >
+                <!-- Backend will populate the message -->
+                Delete *type* "*name*"?
+                This cannot be undone.
+            </p>
+        </div>
+        <div class="modal-footer">
+            <button
+                type="button"
+                id="cancel-delete-confirm"
+                class="modal-secondary-button"
+            >
+                Cancel
+            </button>
+            <button
+                type="submit"
+                class="delete-confirm-button"
+            >
+                Delete
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Manage Skills Dialog -->
+<dialog id="manage-skills-dialog" class="modal-dialog manage-skills-dialog">
+    <div class="modal-form">
+        <div class="modal-header">
+            <h2>Manage Skills</h2>
+            <button
+                type="button"
+                id="close-manage-skills"
+                class="modal-close-button"
+                aria-label="Close manage skills dialog"
+            >
+                <span class="modal-close-icon" aria-hidden="true"></span>
+            </button>
+        </div>
+        <div class="modal-body">
+            <table class="manage-skills-table">
+                <thead>
+                    <tr>
+                        <th>SKILL</th>
+                        <th>PROFICIENCY</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="manage-skills-list">
+                    <!-- Backend will populate rows -->
+                    <!-- Temporary preview -->
+                    <tr data-skill-id="1">
+                        <td class="skill-name-cell">
+                            Python
+                        </td>
+                        <td class="skill-proficiency-cell">
+                            <div class="skill-progress-wrapper">
+                                <div class="percentage-bar">
+                                    <div
+                                        class="percentage"
+                                        style="width: 85%"
+                                    ></div>
+                                </div>
+                                <span>85%</span>
+                            </div>
+                        </td>
+                        <td class="skill-actions-cell">
+                            <button
+                                type="button"
+                                class="skill-edit-button edit-skill"
+                                aria-label="Edit Python"
+                            >
+                                Edit
+                            </button>
+                            <button
+                                type="button"
+                                class="skill-delete-button delete-skill"
+                                aria-label="Delete Python"
+                            >
+                                Delete
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</dialog>
+
+<!-- Edit Skill Dialog -->
+<dialog id="edit-skill-dialog" class="modal-dialog">
+    <form id="edit-skill-form" class="modal-form">
+        <div class="modal-header">
+            <h2>Edit Skill</h2>
+            <button
+                type="button"
+                id="close-edit-skill"
+                class="modal-close-button"
+                aria-label="Close edit skill form"
+            >
+                <span class="modal-close-icon" aria-hidden="true"></span>
+            </button>
+        </div>
+        <div class="modal-body">
+            <!-- Backend will populate existing data -->
+            <div class="modal-form-grid">
+                <div class="modal-form-group">
+                    <label for="edit-skill-name">Skill Name</label>
+                    <input
+                        type="text"
+                        id="edit-skill-name"
+                        name="name"
+                        placeholder="e.g. TypeScript"
+                        autocomplete="off"
+                        required
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="edit-skill-comfort-level">Proficiency Level</label>
+                    <div class="percentage-input-wrapper">
+                        <input
+                            type="number"
+                            id="edit-skill-comfort-level"
+                            name="comfortLevel"
+                            value="50"
+                            min="0"
+                            max="100"
+                            step="1"
+                            required
+                        >
+                        <span>%</span>
+                    </div>
+                </div>
+            </div>
+            <p
+                id="edit-skill-error"
+                class="modal-error-message"
+                role="alert"
+                hidden
+            ></p>
+        </div>
+        <div class="modal-footer">
+            <button
+                type="button"
+                id="cancel-edit-skill"
+                class="modal-secondary-button"
+            >
+                Cancel
+            </button>
+            <button
+                type="submit"
+                class="modal-primary-button"
+            >
+                Save Changes
+            </button>
+        </div>
+    </form>
+</dialog>
+
 <script src="app.js"></script>
 
 </body>

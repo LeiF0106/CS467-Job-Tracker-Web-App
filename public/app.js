@@ -78,6 +78,12 @@ document.addEventListener("DOMContentLoaded", () => {
 	setupAddContactDialog();
 	setupActionMenus();
 	setupProfileDialog();
+	setupEditApplicationDialog();
+	setupEditContactDialog();
+	setupDeleteConfirmDialog();
+	setupManageSkillsDialog();
+	setupEditSkillDialog();
+	setupManageSkillActions();
 });
 
 // textContent (not innerHTML) so user-entered data can't inject markup
@@ -238,6 +244,7 @@ function setupActionMenus() {
 		const editContactButton = event.target.closest(".edit-contact");
 		const deleteContactButton = event.target.closest(".delete-contact");
 		const openProfileButton = event.target.closest(".open-profile");
+		const manageSkillsButton = event.target.closest(".manage-skills");
 		if (menuButton) {
 			const container = menuButton.closest(".action-menu-container");
 			const menu = container?.querySelector(".action-menu");
@@ -253,9 +260,11 @@ function setupActionMenus() {
 			const applicationId = row?.dataset.applicationId;
 			closeAllActionMenus();
 			// Temporary preview
-			console.log("Edit application:", applicationId);
-			// Later:
-			// openEditApplicationDialog(applicationId);
+			const dialog = document.getElementById("edit-application-dialog");
+			if (dialog && !dialog.open) {
+				dialog.dataset.applicationId = applicationId;
+				dialog.showModal();
+			}
 			return;
 		}
 		if (deleteApplicationButton) {
@@ -263,9 +272,11 @@ function setupActionMenus() {
 			const applicationId = row?.dataset.applicationId;
 			closeAllActionMenus();
 			// Temporary preview
-			console.log("Delete application:", applicationId);
-			// Later:
-			// openDeleteApplicationDialog(applicationId);
+			const dialog = document.getElementById("delete-confirm-dialog");
+			if (dialog && !dialog.open) {
+				dialog.dataset.applicationId = applicationId;
+				dialog.showModal();
+			}
 			return;
 		}
 		if (editContactButton) {
@@ -273,9 +284,11 @@ function setupActionMenus() {
 			const contactId = row?.dataset.contactId;
 			closeAllActionMenus();
 			// Temporary preview
-			console.log("Edit contact:", contactId);
-			// Later:
-			// openEditContactDialog(contactId);
+			const dialog = document.getElementById("edit-contact-dialog");
+			if (dialog && !dialog.open) {
+				dialog.dataset.contactId = contactId;
+				dialog.showModal();
+			}
 			return;
 		}
 		if (deleteContactButton) {
@@ -283,14 +296,24 @@ function setupActionMenus() {
 			const contactId = row?.dataset.contactId;
 			closeAllActionMenus();
 			// Temporary preview
-			console.log("Delete contact:", contactId);
-			// Later:
-			// openDeleteContactDialog(contactId);
+			const dialog = document.getElementById("delete-confirm-dialog");
+			if (dialog && !dialog.open) {
+				dialog.dataset.contactId = contactId;
+				dialog.showModal();
+			}
 			return;
 		}
 		if (openProfileButton) {
-			const dialog = document.querySelector("#profile-dialog");
 			closeAllActionMenus();
+			// Temporary preview
+			const dialog = document.querySelector("#profile-dialog");
+			if (dialog && !dialog.open) dialog.showModal();
+			return;
+		}
+		if (manageSkillsButton) {
+			closeAllActionMenus();
+			// Temporary preview
+			const dialog = document.getElementById("manage-skills-dialog");
 			if (dialog && !dialog.open) dialog.showModal();
 			return;
 		}
@@ -358,5 +381,146 @@ function setupProfileDialog() {
 		//     password: password || undefined
 		// });
 		dialog.close();
+	});
+}
+
+// edit application dialog helper function
+function setupEditApplicationDialog() {
+	const dialog = document.getElementById("edit-application-dialog");
+	const closeButton = document.getElementById("close-edit-application");
+	const cancelButton = document.getElementById("cancel-edit-application");
+	const form = document.getElementById("edit-application-form");
+	if (!dialog) return;
+	closeButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	cancelButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+		// Temporary preview
+		console.log("Save edited application");
+		// Later:
+		// PUT /api/jobs/:id
+		dialog.close();
+	});
+}
+
+// edit contact dialog helper function
+function setupEditContactDialog() {
+	const dialog = document.getElementById("edit-contact-dialog");
+	const closeButton = document.getElementById("close-edit-contact");
+	const cancelButton = document.getElementById("cancel-edit-contact");
+	const form = document.getElementById("edit-contact-form");
+	if (!dialog) return;
+	closeButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	cancelButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+		// Temporary preview
+		console.log("Save edited contact");
+		// Later:
+		// PUT /api/contacts/:id
+		dialog.close();
+	});
+}
+
+// delete confirmation dialog helper function
+function setupDeleteConfirmDialog() {
+	const dialog = document.getElementById("delete-confirm-dialog");
+	const message = document.getElementById("delete-confirm-message");
+	const closeButton = document.getElementById("close-delete-confirm");
+	const cancelButton = document.getElementById("cancel-delete-confirm");
+	const form = document.getElementById("delete-confirm-form");
+	if (!dialog) return;
+	closeButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	cancelButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+		// Temporary preview
+		console.log(
+			"Confirm delete:",
+			dialog.dataset.deleteType,
+			dialog.dataset.deleteId
+		);
+		// Later:
+		// DELETE /api/jobs/:id
+		// DELETE /api/contacts/:id
+		// DELETE /api/skills/:id
+		dialog.close();
+	});
+}
+
+// manage skills dialog helper function
+function setupManageSkillsDialog() {
+	const dialog = document.getElementById("manage-skills-dialog");
+	const closeButton = document.getElementById("close-manage-skills");
+	if (!dialog) return;
+	closeButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+}
+
+// edit skill dialog helper function
+function setupEditSkillDialog() {
+	const dialog = document.getElementById("edit-skill-dialog");
+	const closeButton = document.getElementById("close-edit-skill");
+	const cancelButton = document.getElementById("cancel-edit-skill");
+	const form = document.getElementById("edit-skill-form");
+	if (!dialog) return;
+	closeButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	cancelButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+		// Temporary preview
+		console.log("Save edited skill");
+		// Later:
+		// PUT /api/skills/:id
+		dialog.close();
+	});
+}
+
+// manage skill action button helper function
+function setupManageSkillActions() {
+	const editButtons = document.querySelectorAll(".edit-skill");
+	const deleteButtons = document.querySelectorAll(".delete-skill");
+	editButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			// Temporary preview
+			const row = button.closest("[data-skill-id]");
+			const skillId = row?.dataset.skillId;
+			console.log("Edit skill:", skillId);
+			const dialog = document.getElementById("edit-skill-dialog");
+			if (dialog && !dialog.open) {
+				dialog.dataset.skillId = skillId;
+				dialog.showModal();
+			}
+		});
+	});
+	deleteButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			// Temporary preview
+			const row = button.closest("[data-skill-id]");
+			const skillId = row?.dataset.skillId;
+			console.log("Delete skill:", skillId);
+			const dialog = document.getElementById("delete-confirm-dialog");
+			if (dialog && !dialog.open) {
+				dialog.dataset.skillId = skillId;
+				dialog.showModal();
+			}
+		});
 	});
 }
