@@ -970,4 +970,23 @@ td{
     outline-offset: 2px;
 }
 
+/* Add Skill Dialog */
+/* Percentage Input */
 
+.percentage-input-wrapper{
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.percentage-input-wrapper input{
+    padding-right: 35px;
+}
+
+.percentage-input-wrapper span{
+    position: absolute;
+    right: 13px;
+    color: #666;
+    font-size: 14px;
+    pointer-events: none;
+}

@@ -62,6 +62,7 @@ document.addEventListener("DOMContentLoaded", () => {
 		"register-confirm-password"
 	);
 	setupAddApplicationDialog();
+	setupAddSkillDialog();
 });
 
 // textContent (not innerHTML) so user-entered data can't inject markup
@@ -157,4 +158,31 @@ function setupAddApplicationDialog() {
 			skillOption.setAttribute("aria-pressed", String(!isSelected));
 		});
 	});
+}
+
+// add skill dialog helper funciton
+function setupAddSkillDialog() {
+	const dialog = document.getElementById("add-skill-dialog");
+	const openButtons = document.querySelectorAll(".open-add-skill");
+	const closeButton = document.getElementById("close-add-skill");
+	const cancelButton = document.getElementById("cancel-add-skill");
+	if (!dialog) return;
+	openButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+		dialog.showModal();
+		});
+	});
+	closeButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	cancelButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	// temparory code to prevent form submission ///////////////////
+	// remove after connect with backend ///////////////////////////
+	const form = document.getElementById("add-skill-form");
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+	});
+	// temparory code end here /////////////////////////////////////
 }

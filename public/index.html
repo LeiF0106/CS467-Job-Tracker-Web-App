@@ -287,7 +287,7 @@
                             <h1>Skills Matrix</h1>
                             <p>Your proficiency levels and demand across applications.</p>
                         </div>
-                        <button class="content-header-button">
+                        <button class="content-header-button open-add-skill">
                             <span>+</span>
                             <span>Add Skill</span>
                         </button>
@@ -547,8 +547,7 @@
                     <label>Required Skills</label>
                     <button
                         type="button"
-                        id="open-add-skill-dialog"
-                        class="add-skill-link"
+                        class="add-skill-link open-add-skill"
                     >
                         <span aria-hidden="true">+</span>
                         <span>Add new skill</span>
@@ -648,6 +647,75 @@
                 class="modal-primary-button"
             >
                 Add Application
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Add Skill Dialog -->
+<dialog id="add-skill-dialog" class="modal-dialog">
+    <form id="add-skill-form" class="modal-form">
+        <div class="modal-header">
+            <h2>Add New Skill</h2>
+            <button
+                type="button"
+                id="close-add-skill"
+                class="modal-close-button"
+                aria-label="Close add skill form"
+            >
+                <span class="modal-close-icon" aria-hidden="true"></span>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-form-grid">
+                <div class="modal-form-group">
+                    <label for="skill-name">Skill Name</label>
+                    <input
+                        type="text"
+                        id="skill-name"
+                        name="name"
+                        placeholder="e.g. TypeScript"
+                        autocomplete="off"
+                        required
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="skill-comfort-level">Proficiency Level</label>
+                    <div class="percentage-input-wrapper">
+                        <input
+                            type="number"
+                            id="skill-comfort-level"
+                            name="comfortLevel"
+                            value="50"
+                            min="0"
+                            max="100"
+                            step="1"
+                            required
+                        >
+                        <span>%</span>
+                    </div>
+                </div>
+            </div>
+            <p
+                id="add-skill-error"
+                class="modal-error-message"
+                role="alert"
+                hidden
+            ></p>
+        </div>
+        <div class="modal-footer">
+            <button
+                type="button"
+                id="cancel-add-skill"
+                class="modal-secondary-button"
+            >
+                Cancel
+            </button>
+            <button
+                type="submit"
+                class="modal-primary-button"
+            >
+                Add Skill
             </button>
         </div>
     </form>
