@@ -1003,6 +1003,124 @@
     </form>
 </dialog>
 
+<!-- Profile Dialog -->
+<dialog id="profile-dialog" class="modal-dialog profile-dialog">
+    <form id="profile-form" class="modal-form" method="dialog">
+        <div class="modal-header">
+            <h2>My Profile</h2>
+            <button
+                type="button"
+                class="modal-close-button close-profile-dialog"
+                aria-label="Close profile dialog"
+            >
+                <span class="modal-close-icon" aria-hidden="true"></span>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="profile-summary">
+                <div class="circle-button profile-avatar">AS</div>
+                <div class="profile-summary-text">
+                    <!-- Backend will populate this -->
+                    <strong class="profile-summary-username">
+                        alexsmith
+                    </strong>
+                    <span class="profile-member-since">
+                        Member since January 15, 2026 at 09:00 AM
+                    </span>
+                </div>
+            </div>
+            <div class="profile-divider"></div>
+            <div class="modal-form-fields">
+                <div class="modal-form-group">
+                    <label for="profile-username">
+                        Username
+                    </label>
+                    <input
+                        id="profile-username"
+                        name="username"
+                        type="text"
+                        value="alexsmith"
+                        autocomplete="username"
+                        required
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="profile-password">
+                        New Password
+                    </label>
+                    <div class="password-field">
+                        <input
+                            id="profile-password"
+                            name="newPassword"
+                            type="password"
+                            placeholder="Enter a new password"
+                            autocomplete="new-password"
+                        >
+                        <button
+                            type="button"
+                            id="toggle-profile-password-button"
+                            class="password-toggle-button"
+                            aria-label="Show new password"
+                            aria-pressed="false"
+                        >
+                            <span
+                                class="password-eye-icon"
+                                aria-hidden="true"
+                            ></span>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-form-group">
+                    <label for="profile-confirm-password">
+                        Confirm Password
+                    </label>
+                    <div class="password-field">
+                        <input
+                            id="profile-confirm-password"
+                            name="confirmPassword"
+                            type="password"
+                            placeholder="Re-enter new password"
+                            autocomplete="new-password"
+                        >
+                        <button
+                            type="button"
+                            id="toggle-profile-confirm-password-button"
+                            class="password-toggle-button"
+                            aria-label="Show confirmed password"
+                            aria-pressed="false"
+                        >
+                            <span
+                                class="password-eye-icon"
+                                aria-hidden="true"
+                            ></span>
+                        </button>
+                    </div>
+                </div>
+                <p
+                    id="profile-error"
+                    class="form-error"
+                    role="alert"
+                    hidden
+                ></p>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button
+                type="button"
+                class="modal-secondary-button close-profile-dialog"
+            >
+                Close
+            </button>
+            <button
+                type="submit"
+                class="modal-primary-button"
+            >
+                Save Changes
+            </button>
+        </div>
+    </form>
+</dialog>
+
 <script src="app.js"></script>
 
 </body>

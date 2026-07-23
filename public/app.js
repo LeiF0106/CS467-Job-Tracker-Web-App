@@ -65,10 +65,19 @@ document.addEventListener("DOMContentLoaded", () => {
 		"toggle-register-confirm-password-button",
 		"register-confirm-password"
 	);
+	setupPasswordToggle(
+		"toggle-profile-password-button",
+		"profile-password"
+	);
+	setupPasswordToggle(
+		"toggle-profile-confirm-password-button",
+		"profile-confirm-password"
+	);
 	setupAddApplicationDialog();
 	setupAddSkillDialog();
 	setupAddContactDialog();
 	setupActionMenus();
+	setupProfileDialog();
 });
 
 // textContent (not innerHTML) so user-entered data can't inject markup
@@ -228,6 +237,7 @@ function setupActionMenus() {
 		const deleteApplicationButton = event.target.closest(".delete-application");
 		const editContactButton = event.target.closest(".edit-contact");
 		const deleteContactButton = event.target.closest(".delete-contact");
+		const openProfileButton = event.target.closest(".open-profile");
 		if (menuButton) {
 			const container = menuButton.closest(".action-menu-container");
 			const menu = container?.querySelector(".action-menu");
@@ -278,6 +288,12 @@ function setupActionMenus() {
 			// openDeleteContactDialog(contactId);
 			return;
 		}
+		if (openProfileButton) {
+			const dialog = document.querySelector("#profile-dialog");
+			closeAllActionMenus();
+			if (dialog && !dialog.open) dialog.showModal();
+			return;
+		}
 		closeAllActionMenus();
 	});
 	document.addEventListener("keydown", (event) => {
@@ -294,5 +310,53 @@ function closeAllActionMenus() {
 	});
 	document.querySelectorAll(".action-menu-button").forEach((button) => {
 		button.setAttribute("aria-expanded", "false");
+	});
+}
+
+// setup profile dialog helper funtion
+function setupProfileDialog() {
+	const dialog = document.querySelector("#profile-dialog");
+	const form = document.querySelector("#profile-form");
+	const closeButtons = document.querySelectorAll(".close-profile-dialog");
+	if (!dialog || !form) return;
+	closeButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			dialog.close();
+		});
+	});
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const usernameInput = form.querySelector("#profile-username");
+		const passwordInput = form.querySelector("#profile-password");
+		const confirmPasswordInput = form.querySelector("#profile-confirm-password");
+		const errorMessage = form.querySelector("#profile-error");
+		const username = usernameInput.value.trim();
+		const password = passwordInput.value;
+		const confirmPassword = confirmPasswordInput.value;
+		errorMessage.hidden = true;
+		errorMessage.textContent = "";
+		if (!username) {
+			errorMessage.textContent = "Username is required.";
+			errorMessage.hidden = false;
+			usernameInput.focus();
+			return;
+		}
+		if (password !== confirmPassword) {
+			errorMessage.textContent = "Passwords do not match.";
+			errorMessage.hidden = false;
+			confirmPasswordInput.focus();
+			return;
+		}
+		// Temporary preview
+		console.log("Save profile:", {
+			username,
+			changePassword: password.length > 0
+		});
+		// Later:
+		// await updateProfile({
+		//     username,
+		//     password: password || undefined
+		// });
+		dialog.close();
 	});
 }
