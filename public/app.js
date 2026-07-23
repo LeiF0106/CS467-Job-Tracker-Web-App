@@ -12,10 +12,10 @@ async function api(path, options = {}) {
 
 // hash routing (#/dashboard) so refresh and back/forward work with no server config
 const ROUTES = {
-	// temporary routes to review the login & register page
+	// temporary routes to review the login & register page ////////////
 	"#/login": { viewId: "view-login", load: null, public: true },
 	"#/register": {viewId: "view-register", load: null, public: true},
-	// temporary code end here ////////////////////////////
+	// temporary code end here /////////////////////////////////////////
 	"#/dashboard": { viewId: "view-dashboard", load: loadDashboard },
 	"#/applications": { viewId: "view-applications", load: null },
 	"#/skills": { viewId: "view-skills", load: null },
@@ -43,10 +43,10 @@ function renderRoute() {
 }
 
 window.addEventListener("hashchange", renderRoute);
-// code below comment out to allow adding new handler for password hidden toggle
-// will be cleaned when integrating backend
+// code below comment out to allow adding new handlers for review new pages ///
+// will be cleaned when integrating backend ///////////////////////////////////
 //document.addEventListener("DOMContentLoaded", renderRoute);
-// this is the code to allow password hidden toggle
+// this is the new code to allow review new pages /////////////////////////////
 document.addEventListener("DOMContentLoaded", () => {
 	renderRoute();
 	setupPasswordToggle(
@@ -61,6 +61,7 @@ document.addEventListener("DOMContentLoaded", () => {
 		"toggle-register-confirm-password-button",
 		"register-confirm-password"
 	);
+	setupAddApplicationDialog();
 });
 
 // textContent (not innerHTML) so user-entered data can't inject markup
@@ -121,5 +122,39 @@ function setupPasswordToggle(buttonId, inputId) {
 			"aria-label",
 			passwordIsHidden ? "Hide password" : "Show password"
 		);
+	});
+}
+
+// add application dialog helper function
+function setupAddApplicationDialog() {
+	const dialog = document.getElementById("add-application-dialog");
+	const openButtons = document.querySelectorAll(".open-add-application");
+	const closeButton = document.getElementById("close-add-application");
+	const cancelButton = document.getElementById("cancel-add-application");
+	if (!dialog) return;
+	openButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			dialog.showModal();
+		});
+	});
+	closeButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	cancelButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	// temparory code to prevent form submission ///////////////////
+	// remove after connect with backend ///////////////////////////
+	const form = document.getElementById("add-application-form");
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+	});
+	// temparory code end here /////////////////////////////////////
+	const skillOptions = dialog.querySelectorAll(".skill-option");
+	skillOptions.forEach((skillOption) => {
+		skillOption.addEventListener("click", () => {
+			const isSelected = skillOption.getAttribute("aria-pressed") === "true";
+			skillOption.setAttribute("aria-pressed", String(!isSelected));
+		});
 	});
 }

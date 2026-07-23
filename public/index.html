@@ -58,7 +58,7 @@
                         class="auth-error-message"
                         role="alert"
                         hidden
-                    >Invalid username or password.</p>
+                    ></p>
                     <button type="submit" class="auth-submit-button">Sign in</button>
                 </form>
                 <div class="auth-divider"></div>
@@ -144,7 +144,7 @@
                         class="auth-error-message"
                         role="alert"
                         hidden
-                    >Username has been used.</p>
+                    ></p>
                     <button type="submit" class="auth-submit-button">Create Account</button>
                 </form>
                 <div class="auth-divider"></div>
@@ -195,7 +195,7 @@
                             <h1>Dashboard</h1>
                             <p>Track and manage your job applications.</p>
                         </div>
-                        <button class="content-header-button">
+                        <button class="content-header-button open-add-application">
                             <span>+</span>
                             <span>Add New Application</span>
                         </button>
@@ -246,7 +246,7 @@
                             <h1>My Applications</h1>
                             <p>All your job applications in one place.</p>
                         </div>
-                        <button class="content-header-button">
+                        <button class="content-header-button open-add-application">
                             <span>+</span>
                             <span>Add New Application</span>
                         </button>
@@ -300,16 +300,76 @@
                             <div id="skill-proficiency-list" class="skills-card-content">
                                 <!-- Backend will populate items -->
                                 <!-- Use following as template -->
-                                <div class="skill-category">
-                                    <p class="skill-category-title">LANGUAGE</p>
-                                    <div class="skill-item">
-                                        <div class="skill-label">
-                                            <span class="skill-name">Python</span>
-                                            <span>85%</span>
-                                        </div>
-                                        <div class="percentage-bar">
-                                            <div class="percentage" style="width: 85%"></div>
-                                        </div>
+                                <div class="skill-item">
+                                    <div class="skill-label">
+                                        <span class="skill-name">Python</span>
+                                        <span>85%</span>
+                                    </div>
+                                    <div class="percentage-bar">
+                                        <div class="percentage" style="width: 85%"></div>
+                                    </div>
+                                </div>
+                                <div class="skill-item">
+                                    <div class="skill-label">
+                                        <span class="skill-name">JavaScript</span>
+                                        <span>78%%</span>
+                                    </div>
+                                    <div class="percentage-bar">
+                                        <div class="percentage" style="width: 78%"></div>
+                                    </div>
+                                </div>
+                                <div class="skill-item">
+                                    <div class="skill-label">
+                                        <span class="skill-name">SQL</span>
+                                        <span>72%</span>
+                                    </div>
+                                    <div class="percentage-bar">
+                                        <div class="percentage" style="width: 72%"></div>
+                                    </div>
+                                </div>
+                                <div class="skill-item">
+                                    <div class="skill-label">
+                                        <span class="skill-name">React</span>
+                                        <span>70%</span>
+                                    </div>
+                                    <div class="percentage-bar">
+                                        <div class="percentage" style="width: 70%"></div>
+                                    </div>
+                                </div>
+                                <div class="skill-item">
+                                    <div class="skill-label">
+                                        <span class="skill-name">CSS</span>
+                                        <span>65%</span>
+                                    </div>
+                                    <div class="percentage-bar">
+                                        <div class="percentage" style="width: 65%"></div>
+                                    </div>
+                                </div>
+                                <div class="skill-item">
+                                    <div class="skill-label">
+                                        <span class="skill-name">Docker</span>
+                                        <span>55%</span>
+                                    </div>
+                                    <div class="percentage-bar">
+                                        <div class="percentage" style="width: 55%"></div>
+                                    </div>
+                                </div>
+                                <div class="skill-item">
+                                    <div class="skill-label">
+                                        <span class="skill-name">AWS</span>
+                                        <span>45%</span>
+                                    </div>
+                                    <div class="percentage-bar">
+                                        <div class="percentage" style="width: 45%"></div>
+                                    </div>
+                                </div>
+                                <div class="skill-item">
+                                    <div class="skill-label">
+                                        <span class="skill-name">Tableau</span>
+                                        <span>60%</span>
+                                    </div>
+                                    <div class="percentage-bar">
+                                        <div class="percentage" style="width: 60%"></div>
                                     </div>
                                 </div>
                             </div>
@@ -326,6 +386,55 @@
                                         <div class="percentage demand-percentage" style="width: 67%"></div>
                                     </div>
                                     <span class="demand-count">2 apps</span>
+                                </div>
+                                <div class="demand-item">
+                                    <span class="demand-skill">Docker</span>
+                                    <div class="percentage-bar">
+                                        <div class="percentage demand-percentage" style="width: 33%"></div>
+                                    </div>
+                                    <span class="demand-count">1 app</span>
+                                </div>
+                                <div class="demand-item">
+                                    <span class="demand-skill">AWS</span>
+                                    <div class="percentage-bar">
+                                        <div class="percentage demand-percentage" style="width: 33%"></div>
+                                    </div>
+                                    <span class="demand-count">1 app</span>
+                                </div>
+                                <div class="demand-item">
+                                    <span class="demand-skill">SQL</span>
+                                    <div class="percentage-bar">
+                                        <div class="percentage demand-percentage" style="width: 33%"></div>
+                                    </div>
+                                    <span class="demand-count">1 app</span>
+                                </div>
+                                <div class="demand-item">
+                                    <span class="demand-skill">Tableau</span>
+                                    <div class="percentage-bar">
+                                        <div class="percentage demand-percentage" style="width: 33%"></div>
+                                    </div>
+                                    <span class="demand-count">1 app</span>
+                                </div>
+                                <div class="demand-item">
+                                    <span class="demand-skill">JavaScript</span>
+                                    <div class="percentage-bar">
+                                        <div class="percentage demand-percentage" style="width: 33%"></div>
+                                    </div>
+                                    <span class="demand-count">1 app</span>
+                                </div>
+                                <div class="demand-item">
+                                    <span class="demand-skill">React</span>
+                                    <div class="percentage-bar">
+                                        <div class="percentage demand-percentage" style="width: 33%"></div>
+                                    </div>
+                                    <span class="demand-count">1 app</span>
+                                </div>
+                                <div class="demand-item">
+                                    <span class="demand-skill">CSS</span>
+                                    <div class="percentage-bar">
+                                        <div class="percentage demand-percentage" style="width: 33%"></div>
+                                    </div>
+                                    <span class="demand-count">1 app</span>
                                 </div>
                             </div>
                         </div>
@@ -370,6 +479,179 @@
             </main>
         </div>
     </div>
+
+<!-- Add Applicaiton Dialog -->
+<dialog id="add-application-dialog" class="modal-dialog">
+    <form id="add-application-form" class="modal-form">
+        <div class="modal-header">
+            <h2>New Application</h2>
+            <button
+                type="button"
+                id="close-add-application"
+                class="modal-close-button"
+                aria-label="Close new application form"
+            >
+                <span
+                    class="modal-close-icon" aria-hidden="true"></span>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-form-grid">
+                <div class="modal-form-group">
+                    <label for="application-company">Company</label>
+                    <input
+                        type="text"
+                        id="application-company"
+                        name="company"
+                        placeholder="Company name"
+                        autocomplete="organization"
+                        required
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="application-role">Role</label>
+                    <input
+                        type="text"
+                        id="application-role"
+                        name="role"
+                        placeholder="Job title"
+                        autocomplete="organization-title"
+                        required
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="application-date">Date Applied</label>
+                    <input
+                        type="date"
+                        id="application-date"
+                        name="dateApplied"
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="application-status">Status</label>
+                    <select
+                        id="application-status"
+                        name="status"
+                        required
+                    >
+                        <option value="Wishlist">Wishlist</option>
+                        <option value="Applied" selected>Applied</option>
+                        <option value="Interviewing">Interviewing</option>
+                        <option value="Offer">Offer</option>
+                        <option value="Rejected">Rejected</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-form-group skills-selector-group">
+                <div class="skills-selector-header">
+                    <label>Required Skills</label>
+                    <button
+                        type="button"
+                        id="open-add-skill-dialog"
+                        class="add-skill-link"
+                    >
+                        <span aria-hidden="true">+</span>
+                        <span>Add new skill</span>
+                    </button>
+                </div>
+                <div
+                    id="application-skill-options"
+                    class="skill-options"
+                    role="group"
+                    aria-label="Select required skills"
+                >
+                    <!-- Backend will populate skill buttons -->
+                    <!-- Temporary preview examples -->
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="1"
+                        aria-pressed="false"
+                    >
+                        Python
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="2"
+                        aria-pressed="false"
+                    >
+                        JavaScript
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="3"
+                        aria-pressed="false"
+                    >
+                        SQL
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="4"
+                        aria-pressed="false"
+                    >
+                        React
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="5"
+                        aria-pressed="false"
+                    >
+                        CSS
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="6"
+                        aria-pressed="false"
+                    >
+                        Docker
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="7"
+                        aria-pressed="false"
+                    >
+                        AWS
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="8"
+                        aria-pressed="false"
+                    >
+                        Tableau
+                    </button>
+                </div>
+            </div>
+            <p
+                id="add-application-error"
+                class="modal-error-message"
+                role="alert"
+                hidden
+            ></p>
+        </div>
+        <div class="modal-footer">
+            <button
+                type="button"
+                id="cancel-add-application"
+                class="modal-secondary-button"
+            >
+                Cancel
+            </button>
+            <button
+                type="submit"
+                class="modal-primary-button"
+            >
+                Add Application
+            </button>
+        </div>
+    </form>
+</dialog>
 
 <script src="app.js"></script>
 
