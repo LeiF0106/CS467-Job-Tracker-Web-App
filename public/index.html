@@ -169,7 +169,42 @@
                 <input type="search" placeholder="Search applications, companies, skills...">
             </div>
             <div class="topbar-right">
-                <button class="circle-button">AS</button>
+                <div class="action-menu-container user-menu-container">
+                    <button
+                        type="button"
+                        class="circle-button action-menu-button user-menu-button"
+                        aria-label="Open user menu"
+                        aria-expanded="false"
+                    >
+                    <!-- Backend will populate avator -->
+                    <span class="user-avator">AS</span>
+                    <span class="user-menu-caret" aria-hidden="true"></span>
+                    </button>
+                    <div class="action-menu user-menu" role="menu" hidden>
+                        <div class="user-menu-header">
+                            <!-- Backend will populate this header -->
+                            <strong class="user-menu-username">alexsmith</strong>
+                            <span class="user-menu-meta">Joined Jan 2026</span>
+                        </div>
+                        <div class="user-menu-actions">
+                            <button
+                                type="button"
+                                class="action-menu-item open-profile"
+                                role="menuitem"
+                            >
+                                Profile
+                            </button>
+
+                            <button
+                                type="button"
+                                class="action-menu-item action-menu-delete sign-out"
+                                role="menuitem"
+                            >
+                                Sign out
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </header>
         <div class="container">
@@ -230,10 +265,54 @@
                                     <th>DATE APPLIED</th>
                                     <th>STATUS</th>
                                     <th>REQUIRED SKILLS</th>
+                                    <th class="actions-column">
+                                        <span class="visually-hidden"></span>
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody id="dashboard-application-table">
                             <!-- Backend will populate rows -->
+                            <!-- Use following as template -->
+                                <tr data-application-id="1">
+                                    <td>Northwind Tech</td>
+                                    <td>Software Engineer Intern</td>
+                                    <td>Jun 18, 2026</td>
+                                    <td>Interviewing</td>
+                                    <td>Python, Docker, AWS</td>
+                                    <td class="application-actions">
+                                        <div class="action-menu-container">
+                                            <button
+                                                type="button"
+                                                class="action-menu-button"
+                                                aria-label="Open application actions"
+                                                aria-expanded="false"
+                                                aria-haspopup="menu"
+                                            >
+                                                <span class="action-menu-icon" aria-hidden="true">
+                                                    <span></span>
+                                                    <span></span>
+                                                    <span></span>
+                                                </span>
+                                            </button>
+                                            <div class="action-menu" role="menu" hidden>
+                                                <button
+                                                    type="button"
+                                                    class="action-menu-item edit-application"
+                                                    role="menuitem"
+                                                >
+                                                    <span>Edit</span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="action-menu-item action-menu-delete delete-application"
+                                                    role="menuitem"
+                                                >
+                                                    <span>Delete</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
@@ -270,11 +349,54 @@
                                     <th>DATE APPLIED</th>
                                     <th>STATUS</th>
                                     <th>REQUIRED SKILLS</th>
+                                    <th class="actions-column">
+                                        <span class="visually-hidden"></span>
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody id="application-table">
                             <!-- Backend will populate rows -->
-                            <td>Replace this with backend connection</td>
+                            <!-- Use following as template -->
+                                <tr data-application-id="1">
+                                    <td>Northwind Tech</td>
+                                    <td>Software Engineer Intern</td>
+                                    <td>Jun 18, 2026</td>
+                                    <td>Interviewing</td>
+                                    <td>Python, Docker, AWS</td>
+                                    <td class="application-actions">
+                                        <div class="action-menu-container">
+                                            <button
+                                                type="button"
+                                                class="action-menu-button"
+                                                aria-label="Open application actions"
+                                                aria-expanded="false"
+                                                aria-haspopup="menu"
+                                            >
+                                                <span class="action-menu-icon" aria-hidden="true">
+                                                    <span></span>
+                                                    <span></span>
+                                                    <span></span>
+                                                </span>
+                                            </button>
+                                            <div class="action-menu" role="menu" hidden>
+                                                <button
+                                                    type="button"
+                                                    class="action-menu-item edit-application"
+                                                    role="menuitem"
+                                                >
+                                                    <span>Edit</span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="action-menu-item action-menu-delete delete-application"
+                                                    role="menuitem"
+                                                >
+                                                    <span>Delete</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
@@ -296,7 +418,33 @@
                     <div class="skills-grid">
                         <!-- Skill Proficiency -->
                         <div class="card skills-card">
-                            <h2>Skill Proficiency</h2>
+                            <div class="skills-card-header">
+                                <h2>Skill Proficiency</h2>
+                                <div class="action-menu-container">
+                                    <button
+                                        type="button"
+                                        class="action-menu-button"
+                                        aria-label="Open skill actions"
+                                        aria-expanded="false"
+                                        aria-haspopup="menu"
+                                    >
+                                        <span class="action-menu-icon" aria-hidden="true">
+                                            <span></span>
+                                            <span></span>
+                                            <span></span>
+                                        </span>
+                                    </button>
+                                    <div class="action-menu" role="menu" hidden>
+                                        <button
+                                            type="button"
+                                            class="action-menu-item manage-skills"
+                                            role="menuitem"
+                                        >
+                                            <span>Manage Skills</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
                             <div id="skill-proficiency-list" class="skills-card-content">
                                 <!-- Backend will populate items -->
                                 <!-- Use following as template -->
@@ -312,7 +460,7 @@
                                 <div class="skill-item">
                                     <div class="skill-label">
                                         <span class="skill-name">JavaScript</span>
-                                        <span>78%%</span>
+                                        <span>78%</span>
                                     </div>
                                     <div class="percentage-bar">
                                         <div class="percentage" style="width: 78%"></div>
@@ -471,6 +619,37 @@
                                 </div>
                                 <div class="contact-notes">
                                     Met at campus career fair. Offered to refer.
+                                </div>
+                            </div>
+                            <div class="action-menu-container">
+                                <button
+                                    type="button"
+                                    class="action-menu-button"
+                                    aria-label="Open contact actions"
+                                    aria-expanded="false"
+                                    aria-haspopup="menu"
+                                >
+                                    <span class="action-menu-icon" aria-hidden="true">
+                                        <span></span>
+                                        <span></span>
+                                        <span></span>
+                                    </span>
+                                </button>
+                                <div class="action-menu" role="menu" hidden>
+                                    <button
+                                        type="button"
+                                        class="action-menu-item edit-contact"
+                                        role="menuitem"
+                                    >
+                                        <span>Edit</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="action-menu-item action-menu-delete delete-contact"
+                                        role="menuitem"
+                                    >
+                                        <span>Delete</span>
+                                    </button>
                                 </div>
                             </div>
                         </div>

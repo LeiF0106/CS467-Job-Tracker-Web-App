@@ -16,7 +16,11 @@ const ROUTES = {
 	"#/login": { viewId: "view-login", load: null, public: true },
 	"#/register": {viewId: "view-register", load: null, public: true},
 	// temporary code end here /////////////////////////////////////////
-	"#/dashboard": { viewId: "view-dashboard", load: loadDashboard },
+	// temporary code to review the sample data for loadDashboard //////
+	// will recover the following code after connect the backend ///////
+	//"#/dashboard": { viewId: "view-dashboard", load: loadDashboard },
+	"#/dashboard": { viewId: "view-dashboard", load: null },
+	// temporary code end here /////////////////////////////////////////
 	"#/applications": { viewId: "view-applications", load: null },
 	"#/skills": { viewId: "view-skills", load: null },
 	"#/contacts": { viewId: "view-contacts", load: null },
@@ -64,6 +68,7 @@ document.addEventListener("DOMContentLoaded", () => {
 	setupAddApplicationDialog();
 	setupAddSkillDialog();
 	setupAddContactDialog();
+	setupActionMenus();
 });
 
 // textContent (not innerHTML) so user-entered data can't inject markup
@@ -213,4 +218,81 @@ function setupAddContactDialog() {
 		event.preventDefault();
 	});
 	// temparory code end here /////////////////////////////////////
+}
+
+// setup action menu helper function
+function setupActionMenus() {
+	document.addEventListener("click", (event) => {
+		const menuButton = event.target.closest(".action-menu-button");
+		const editApplicationButton = event.target.closest(".edit-application");
+		const deleteApplicationButton = event.target.closest(".delete-application");
+		const editContactButton = event.target.closest(".edit-contact");
+		const deleteContactButton = event.target.closest(".delete-contact");
+		if (menuButton) {
+			const container = menuButton.closest(".action-menu-container");
+			const menu = container?.querySelector(".action-menu");
+			if (!menu) return;
+			const shouldOpen = menu.hidden;
+			closeAllActionMenus();
+			menu.hidden = !shouldOpen;
+			menuButton.setAttribute("aria-expanded", String(shouldOpen));
+			return;
+		}
+		if (editApplicationButton) {
+			const row = editApplicationButton.closest("[data-application-id]");
+			const applicationId = row?.dataset.applicationId;
+			closeAllActionMenus();
+			// Temporary preview
+			console.log("Edit application:", applicationId);
+			// Later:
+			// openEditApplicationDialog(applicationId);
+			return;
+		}
+		if (deleteApplicationButton) {
+			const row = deleteApplicationButton.closest("[data-application-id]");
+			const applicationId = row?.dataset.applicationId;
+			closeAllActionMenus();
+			// Temporary preview
+			console.log("Delete application:", applicationId);
+			// Later:
+			// openDeleteApplicationDialog(applicationId);
+			return;
+		}
+		if (editContactButton) {
+			const row = editContactButton.closest("[data-contact-id]");
+			const contactId = row?.dataset.contactId;
+			closeAllActionMenus();
+			// Temporary preview
+			console.log("Edit contact:", contactId);
+			// Later:
+			// openEditContactDialog(contactId);
+			return;
+		}
+		if (deleteContactButton) {
+			const row = deleteContactButton.closest("[data-contact-id]");
+			const contactId = row?.dataset.contactId;
+			closeAllActionMenus();
+			// Temporary preview
+			console.log("Delete contact:", contactId);
+			// Later:
+			// openDeleteContactDialog(contactId);
+			return;
+		}
+		closeAllActionMenus();
+	});
+	document.addEventListener("keydown", (event) => {
+		if (event.key === "Escape") {
+			closeAllActionMenus();
+		}
+	});
+}
+
+// action menu close helper function
+function closeAllActionMenus() {
+	document.querySelectorAll(".action-menu").forEach((menu) => {
+		menu.hidden = true;
+	});
+	document.querySelectorAll(".action-menu-button").forEach((button) => {
+		button.setAttribute("aria-expanded", "false");
+	});
 }
