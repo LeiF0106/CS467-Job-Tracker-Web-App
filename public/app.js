@@ -63,6 +63,7 @@ document.addEventListener("DOMContentLoaded", () => {
 	);
 	setupAddApplicationDialog();
 	setupAddSkillDialog();
+	setupAddContactDialog();
 });
 
 // textContent (not innerHTML) so user-entered data can't inject markup
@@ -181,6 +182,33 @@ function setupAddSkillDialog() {
 	// temparory code to prevent form submission ///////////////////
 	// remove after connect with backend ///////////////////////////
 	const form = document.getElementById("add-skill-form");
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+	});
+	// temparory code end here /////////////////////////////////////
+}
+
+// add contact dialog helper function
+function setupAddContactDialog() {
+	const dialog = document.getElementById("add-contact-dialog");
+	const openButtons = document.querySelectorAll(".open-add-contact");
+	const closeButton = document.getElementById("close-add-contact");
+	const cancelButton = document.getElementById("cancel-add-contact");
+	if (!dialog) return;
+	openButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			dialog.showModal();
+		});
+	});
+	closeButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	cancelButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	// temparory code to prevent form submission ///////////////////
+	// remove after connect with backend ///////////////////////////
+	const form = document.getElementById("add-contact-form");
 	form?.addEventListener("submit", (event) => {
 		event.preventDefault();
 	});
