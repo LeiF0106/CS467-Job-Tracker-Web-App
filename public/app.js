@@ -16,11 +16,7 @@ const ROUTES = {
 	"#/login": { viewId: "view-login", load: null, public: true },
 	"#/register": {viewId: "view-register", load: null, public: true},
 	// temporary code end here /////////////////////////////////////////
-	// temporary code to review the sample data for loadDashboard //////
-	// will recover the following code after connect the backend ///////
-	//"#/dashboard": { viewId: "view-dashboard", load: loadDashboard },
-	"#/dashboard": { viewId: "view-dashboard", load: null },
-	// temporary code end here /////////////////////////////////////////
+	"#/dashboard": { viewId: "view-dashboard", load: loadDashboard },
 	"#/applications": { viewId: "view-applications", load: null },
 	"#/skills": { viewId: "view-skills", load: null },
 	"#/contacts": { viewId: "view-contacts", load: null },
@@ -112,6 +108,43 @@ async function loadDashboard() {
 				el("td", job.status),
 				el("td", job.skills || "—")
 			);
+			// Action menu column
+			const actionCell = document.createElement("td");
+			actionCell.className = "application-actions";
+			const menuContainer = document.createElement("div");
+			menuContainer.className = "action-menu-container";
+			const menuButton = document.createElement("button");
+			menuButton.type = "button";
+			menuButton.className = "action-menu-button";
+			menuButton.setAttribute("aria-label", "Open application actions");
+			menuButton.setAttribute("aria-expanded", "false");
+			menuButton.setAttribute("aria-haspopup", "menu");
+			const menuIcon = document.createElement("span");
+			menuIcon.className = "action-menu-icon";
+			menuIcon.setAttribute("aria-hidden", "true");
+			for (let i = 0; i < 3; i++) {
+				menuIcon.append(document.createElement("span"));
+			}
+			menuButton.append(menuIcon);
+			const menu = document.createElement("div");
+			menu.className = "action-menu";
+			menu.setAttribute("role", "menu");
+			menu.hidden = true;
+			const editButton = document.createElement("button");
+			editButton.type = "button";
+			editButton.className = "action-menu-item edit-application";
+			editButton.setAttribute("role", "menuitem");
+			editButton.append(el("span", "Edit"));
+			const deleteButton = document.createElement("button");
+			deleteButton.type = "button";
+			deleteButton.className =
+				"action-menu-item action-menu-delete delete-application";
+			deleteButton.setAttribute("role", "menuitem");
+			deleteButton.append(el("span", "Delete"));
+			menu.append(editButton, deleteButton);
+			menuContainer.append(menuButton, menu);
+			actionCell.append(menuContainer);
+			row.append(actionCell);
 			tbody.append(row);
 		}
 	} catch (err) {
