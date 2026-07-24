@@ -509,6 +509,159 @@ app.post("/refresh", (_req, res) => {
 });
 
 
+// ======================================================
+// TEMP DEV SAMPLE DATA CREATIOIN
+// This code will create sample data in the database.
+// Uncomment this section for frontend review/testing.
+// Comment out when:
+//     Sample data is not needed.
+//     Sample data is already created.
+// ======================================================
+/*
+
+// Create sample skills
+const sampleSkills = [
+	[1, "Python", 85],
+	[1, "JavaScript", 78],
+	[1, "SQL", 72],
+	[1, "React", 70],
+	[1, "CSS", 65],
+	[1, "Docker", 55],
+	[1, "AWS", 45],
+	[1, "Tableau", 60],
+];
+
+const insertSkill = db.prepare(`
+	INSERT INTO skills (user_id, name, comfort_level)
+	VALUES (?, ?, ?)
+`);
+
+for (const skill of sampleSkills) {
+	insertSkill.run(...skill);
+}
+
+// Create sample jobs
+const sampleJobs = [
+	[
+		1,
+		"Northwind Tech",
+		"Software Engineer Intern",
+		"Interviewing",
+		"2026-06-18"
+	],
+	[
+		1,
+		"Acme Analytics",
+		"Data Analyst Intern",
+		"Applied",
+		"2026-06-11"
+	],
+	[
+		1,
+		"Cloudpeak Systems",
+		"Frontend Developer Intern",
+		"Offer",
+		"2026-06-04"
+	],
+];
+
+const insertJob = db.prepare(`
+	INSERT INTO jobs (
+		user_id,
+		company,
+		role,
+		status,
+		date_applied
+	)
+	VALUES (?, ?, ?, ?, ?)
+`);
+
+for (const job of sampleJobs) {
+	insertJob.run(...job);
+}
+
+// Create job-skill relationships
+const sampleJobSkills = [
+	[1, 1], // Northwind Tech - Python
+	[1, 6], // Northwind Tech - Docker
+	[1, 7], // Northwind Tech - AWS
+
+	[2, 3], // Acme Analytics - SQL
+	[2, 1], // Acme Analytics - Python
+	[2, 8], // Acme Analytics - Tableau
+
+	[3, 2], // Cloudpeak Systems - JavaScript
+	[3, 4], // Cloudpeak Systems - React
+	[3, 5], // Cloudpeak Systems - CSS
+];
+
+const insertJobSkill = db.prepare(`
+	INSERT INTO job_skills (job_id, skill_id)
+	VALUES (?, ?)
+`);
+
+for (const relation of sampleJobSkills) {
+	insertJobSkill.run(...relation);
+}
+
+// Create sample contacts
+const sampleContacts = [
+	[
+		1,
+		"John Smith",
+		"Senior Engineer",
+		"Northwind Tech",
+		"john.smith@northwindtech.com",
+		"linkedin.com/in/johnsmith",
+		"Met at campus career fair. Offered to refer.",
+		1
+	],
+	[
+		1,
+		"Jane Doe",
+		"Recruiting Manager",
+		"Acme Analytics",
+		"jane.doe@acmeanalytics.com",
+		"linkedin.com/in/janedoe",
+		"Reached out via LinkedIn. Very responsive.",
+		2
+	],
+	[
+		1,
+		"James Brown",
+		"Engineering Lead",
+		"Cloudpeak Systems",
+		"james.brown@cloudpeak.io",
+		"linkedin.com/in/jamesbrown",
+		"Alumni connection through university network.",
+		3
+	],
+];
+
+const insertContact = db.prepare(`
+	INSERT INTO contacts (
+		user_id,
+		name,
+		title,
+		company,
+		email,
+		linkedin,
+		notes,
+		job_id
+	)
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+`);
+
+for (const contact of sampleContacts) {
+	insertContact.run(...contact);
+}
+
+*/
+// ======================================================
+// END TEMP DEV SAMPLE DATA CREATION
+// ======================================================
+
+
 app.listen(PORT, () => {
 	console.log(`Server running on http://localhost:${PORT}`);
 });
