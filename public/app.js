@@ -19,7 +19,7 @@ const ROUTES = {
 	"#/dashboard": { viewId: "view-dashboard", load: loadDashboard },
 	"#/applications": { viewId: "view-applications", load: loadApplication },
 	"#/skills": { viewId: "view-skills", load: loadSkills },
-	"#/contacts": { viewId: "view-contacts", load: null },
+	"#/contacts": { viewId: "view-contacts", load: loadContacts },
 };
 
 function renderRoute() {
@@ -292,6 +292,109 @@ function renderSkillDemand(skills, totalApplications) {
 		demandItem.append(skillName, percentageBar, demandCount);
 		container.append(demandItem);
 	}
+}
+
+async function loadContacts() {
+	const container = document.getElementById("contacts-list");
+	if (!container) return;
+	container.replaceChildren();
+	try {
+		const contacts = await api("/api/contacts");
+		if (contacts.length === 0) {
+			container.append(el("p", "No contacts added yet."));
+			return;
+		}
+		for (const contact of contacts) {
+			container.append(createContactCard(contact));
+		}
+	} catch (err) {
+		container.append(el("p", `Could not load contacts: ${err.message}`));
+	}
+}
+
+function createContactCard(contact) {
+	const card = document.createElement("div");
+	card.className = "card contact-card";
+	card.dataset.contactId = contact.id;
+	const avatar = document.createElement("div");
+	avatar.className = "contact-avatar";
+	avatar.textContent = getInitials(contact.name);
+	const details = document.createElement("div");
+	details.className = "contact-details";
+	const heading = document.createElement("div");
+	heading.className = "contact-heading";
+	const name = document.createElement("span");
+	name.className = "contact-name";
+	name.textContent = contact.name;
+	const role = document.createElement("span");
+	role.className = "contact-role";
+	const roleText = [
+		contact.title,
+		contact.company
+	].filter(Boolean).join(" · ");
+	role.textContent = roleText;
+	heading.append(name, role);
+	const links = document.createElement("div");
+	links.className = "contact-links";
+	if (contact.email) {
+		links.append(el("span", contact.email));
+	}
+	if (contact.linkedin) {
+		const linkedin = document.createElement("a");
+		linkedin.href = contact.linkedin;
+		linkedin.textContent = contact.linkedin;
+		linkedin.target = "_blank";
+		links.append(linkedin);
+	}
+	const notes = document.createElement("div");
+	notes.className = "contact-notes";
+	notes.textContent = contact.notes || "";
+	details.append(heading, links, notes);
+	const actionMenu = document.createElement("div");
+	actionMenu.className = "action-menu-container";
+	const button = document.createElement("button");
+	button.type = "button";
+	button.className = "action-menu-button";
+	button.setAttribute("aria-label", "Open contact actions");
+	button.setAttribute("aria-expanded", "false");
+	button.setAttribute("aria-haspopup", "menu");
+	const icon = document.createElement("span");
+	icon.className = "action-menu-icon";
+	icon.setAttribute("aria-hidden", "true");
+	for (let i = 0; i < 3; i++) {
+		icon.append(
+			document.createElement("span")
+		);
+	}
+	button.append(icon);
+	const menu = document.createElement("div");
+	menu.className = "action-menu";
+	menu.hidden = true;
+	menu.setAttribute("role", "menu");
+	const edit = document.createElement("button");
+	edit.type = "button";
+	edit.className = "action-menu-item edit-contact";
+	edit.setAttribute("role", "menuitem");
+	edit.append(el("span", "Edit"));
+	const del = document.createElement("button");
+	del.type = "button";
+	del.className = "action-menu-item action-menu-delete delete-contact";
+	del.setAttribute("role", "menuitem");
+	del.append(el("span", "Delete"));
+	menu.append(edit, del);
+	actionMenu.append(button, menu);
+	card.append(avatar, details, actionMenu);
+	return card;
+}
+
+function getInitials(name) {
+	return name
+		.split(" ")
+		.filter(Boolean)
+		.map(part => part[0])
+		.slice(0, 2)
+		.join("")
+		.toUpperCase();
 }
 
 function fullWidthRow(message) {
