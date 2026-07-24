@@ -18,7 +18,7 @@ const ROUTES = {
 	// temporary code end here /////////////////////////////////////////
 	"#/dashboard": { viewId: "view-dashboard", load: loadDashboard },
 	"#/applications": { viewId: "view-applications", load: loadApplication },
-	"#/skills": { viewId: "view-skills", load: null },
+	"#/skills": { viewId: "view-skills", load: loadSkills },
 	"#/contacts": { viewId: "view-contacts", load: null },
 };
 
@@ -212,6 +212,85 @@ async function loadApplication() {
 		}
 	} catch (err) {
 		tbody.append(fullWidthRow(`Could not load applications: ${err.message}`));
+	}
+}
+
+async function loadSkills() {
+	const proficiencyList = document.getElementById("skill-proficiency-list");
+	const demandList = document.getElementById("skill-demand-list");
+	if (!proficiencyList || !demandList) return;
+	proficiencyList.replaceChildren();
+	demandList.replaceChildren();
+	try {
+		const skills = await api("/api/skills");
+		const jobs = await api("/api/jobs");
+		if (skills.length === 0) {
+			proficiencyList.append(
+				el("p", "No skills added yet.")
+			);
+			demandList.append(
+				el("p", "No skills added yet.")
+			);
+			return;
+		}
+		renderSkillProficiency(skills);
+		renderSkillDemand(skills, jobs.length);
+	} catch (err) {
+		proficiencyList.append(el("p", `Could not load skills: ${err.message}`));
+		demandList.append(el("p", `Could not load skills: ${err.message}`));
+	}
+}
+
+function renderSkillProficiency(skills) {
+	const container = document.getElementById("skill-proficiency-list");
+	if (!container) return;
+	for (const skill of skills) {
+		const skillItem = document.createElement("div");
+		skillItem.className = "skill-item";
+		const skillLabel = document.createElement("div");
+		skillLabel.className = "skill-label";
+		const skillName = document.createElement("span");
+		skillName.className = "skill-name";
+		skillName.textContent = skill.name;
+		const percentageText = document.createElement("span");
+		percentageText.textContent = `${skill.comfort_level}%`;
+		skillLabel.append(skillName, percentageText);
+		const percentageBar = document.createElement("div");
+		percentageBar.className = "percentage-bar";
+		const percentage = document.createElement("div");
+		percentage.className = "percentage";
+		percentage.style.width = `${skill.comfort_level}%`;
+		percentageBar.append(percentage);
+		skillItem.append(skillLabel, percentageBar);
+		container.append(skillItem);
+	}
+}
+
+function renderSkillDemand(skills, totalApplications) {
+	const container = document.getElementById("skill-demand-list");
+	if (!container) return;
+	for (const skill of skills) {
+		const demandItem = document.createElement("div");
+		demandItem.className = "demand-item";
+		const skillName = document.createElement("span");
+		skillName.className = "demand-skill";
+		skillName.textContent = skill.name;
+		const percentageBar = document.createElement("div");
+		percentageBar.className = "percentage-bar";
+		const percentage = document.createElement("div");
+		percentage.className = "percentage demand-percentage";
+		let demandPercentage = 0;
+		if (totalApplications > 0) {
+			demandPercentage = (skill.demand / totalApplications) * 100;
+		}
+		percentage.style.width = `${demandPercentage}%`;
+		percentageBar.append(percentage);
+		const demandCount = document.createElement("span");
+		demandCount.className = "demand-count";
+		const appText = skill.demand === 1 ? "app" : "apps";
+		demandCount.textContent = `${skill.demand} ${appText}`;
+		demandItem.append(skillName, percentageBar, demandCount);
+		container.append(demandItem);
 	}
 }
 
