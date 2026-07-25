@@ -101,6 +101,8 @@ async function loadDashboard() {
 		}
 		for (const job of jobs) {
 			const row = el("tr");
+			row.dataset.applicationId = job.id;
+			row.dataset.applicationCompany = job.company;
 			row.append(
 				el("td", job.company),
 				el("td", job.role),
@@ -164,6 +166,8 @@ async function loadApplications() {
 		}
 		for (const job of jobs) {
 			const row = el("tr");
+			row.dataset.applicationId = job.id;
+			row.dataset.applicationCompany = job.company;
 			row.append(
 				el("td", job.company),
 				el("td", job.role),
@@ -316,6 +320,7 @@ function createContactCard(contact) {
 	const card = document.createElement("div");
 	card.className = "card contact-card";
 	card.dataset.contactId = contact.id;
+	card.dataset.contactName = contact.name;
 	const avatar = document.createElement("div");
 	avatar.className = "contact-avatar";
 	avatar.textContent = getInitials(contact.name);
@@ -622,7 +627,6 @@ function setupAddContactDialog() {
 	});
 }
 
-// setup action menu helper function
 function setupActionMenus() {
 	document.addEventListener("click", (event) => {
 		const menuButton = event.target.closest(".action-menu-button");
@@ -657,11 +661,14 @@ function setupActionMenus() {
 		if (deleteApplicationButton) {
 			const row = deleteApplicationButton.closest("[data-application-id]");
 			const applicationId = row?.dataset.applicationId;
+			const applicationCompany = row?.dataset.applicationCompany;
 			closeAllActionMenus();
-			// Temporary preview
 			const dialog = document.getElementById("delete-confirm-dialog");
 			if (dialog && !dialog.open) {
-				dialog.dataset.applicationId = applicationId;
+				dialog.dataset.deleteType = "application";
+				dialog.dataset.deleteId = applicationId;
+				dialog.dataset.deleteDetail = `at "${applicationCompany}"`;
+				updateDeleteConfirmMessage(dialog);
 				dialog.showModal();
 			}
 			return;
@@ -681,11 +688,14 @@ function setupActionMenus() {
 		if (deleteContactButton) {
 			const row = deleteContactButton.closest("[data-contact-id]");
 			const contactId = row?.dataset.contactId;
+			const contactName = row?.dataset.contactName;
 			closeAllActionMenus();
-			// Temporary preview
 			const dialog = document.getElementById("delete-confirm-dialog");
 			if (dialog && !dialog.open) {
-				dialog.dataset.contactId = contactId;
+				dialog.dataset.deleteType = "contact";
+				dialog.dataset.deleteId = contactId;
+				dialog.dataset.deleteDetail = `"${contactName}"`;
+				updateDeleteConfirmMessage(dialog);
 				dialog.showModal();
 			}
 			return;
@@ -711,6 +721,15 @@ function setupActionMenus() {
 			closeAllActionMenus();
 		}
 	});
+}
+
+function updateDeleteConfirmMessage(dialog) {
+	const message = document.getElementById("delete-confirm-message");
+	const type = dialog.dataset.deleteType;
+	const detail = dialog.dataset.deleteDetail;
+	if (message) {
+		message.textContent = `Delete ${type} ${detail}? This cannot be undone.`;
+	}
 }
 
 // action menu close helper function
@@ -817,7 +836,6 @@ function setupEditContactDialog() {
 	});
 }
 
-// delete confirmation dialog helper function
 function setupDeleteConfirmDialog() {
 	const dialog = document.getElementById("delete-confirm-dialog");
 	const message = document.getElementById("delete-confirm-message");
@@ -826,25 +844,53 @@ function setupDeleteConfirmDialog() {
 	const form = document.getElementById("delete-confirm-form");
 	if (!dialog) return;
 	closeButton?.addEventListener("click", () => {
+		clearDeleteTarget(dialog, message);
 		dialog.close();
 	});
 	cancelButton?.addEventListener("click", () => {
+		clearDeleteTarget(dialog, message);
 		dialog.close();
 	});
-	form?.addEventListener("submit", (event) => {
+	form?.addEventListener("submit", async (event) => {
 		event.preventDefault();
-		// Temporary preview
-		console.log(
-			"Confirm delete:",
-			dialog.dataset.deleteType,
-			dialog.dataset.deleteId
-		);
-		// Later:
-		// DELETE /api/jobs/:id
-		// DELETE /api/contacts/:id
-		// DELETE /api/skills/:id
-		dialog.close();
+		const deleteType = dialog.dataset.deleteType;
+		const deleteId = dialog.dataset.deleteId;
+		try {
+			if (deleteType === "application") {
+				await api(`/api/jobs/${deleteId}`, {
+					method: "DELETE"
+				});
+				if (window.location.hash === "#/dashboard") {
+					await loadDashboard();
+				} else if (
+					window.location.hash === "#/applications"
+				) {
+					await loadApplications();
+				}
+			}
+			if (deleteType === "contact") {
+				await api(`/api/contacts/${deleteId}`, {
+					method: "DELETE"
+				});
+				if (window.location.hash === "#/contacts") {
+					await loadContacts();
+				}
+			}
+			clearDeleteTarget(dialog, message);
+			dialog.close();
+		} catch (error) {
+			console.error("Failed to delete:", error);
+		}
 	});
+}
+
+function clearDeleteTarget(dialog, message) {
+	delete dialog.dataset.deleteType;
+	delete dialog.dataset.deleteId;
+	delete dialog.dataset.deleteDetail;
+	if (message) {
+		message.textContent = "";
+	}
 }
 
 // manage skills dialog helper function
