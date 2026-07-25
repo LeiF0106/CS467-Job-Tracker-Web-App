@@ -458,6 +458,76 @@ app.delete("/api/jobs/:jobId/skills/:skillId", (req, res) => {
 	res.status(204).end();
 });
 
+app.put("/api/jobs/:jobId/skills", (req, res) => {
+	const jobId = Number(req.params.jobId);
+	const { skill_ids } = req.body;
+	if (!Number.isInteger(jobId)) {
+		return res.status(400).json({
+			error: "invalid job id"
+		});
+	}
+	if (!Array.isArray(skill_ids)) {
+		return res.status(400).json({
+			error: "skill_ids must be an array"
+		});
+	}
+	const uniqueSkillIds = [...new Set(skill_ids)];
+	const job = getJobById(jobId);
+	if (!job) {
+		return res.status(404).json({
+			error: "job not found"
+		});
+	}
+	if (uniqueSkillIds.length > 0) {
+		const skills = db.prepare(`
+			SELECT id
+			FROM skills
+			WHERE user_id = ?
+			AND id IN (${uniqueSkillIds.map(() => "?").join(",")})
+		`).all(
+			DEV_USER_ID,
+			...uniqueSkillIds
+		);
+		if (skills.length !== uniqueSkillIds.length) {
+			return res.status(400).json({ error: "invalid skill id" });
+		}
+	}
+	const currentSkillIds = job.skills.map(
+		(skill) => skill.id
+	);
+	const skillsToAdd = uniqueSkillIds.filter(
+		(id) => !currentSkillIds.includes(id)
+	);
+	const skillsToRemove = currentSkillIds.filter(
+		(id) => !uniqueSkillIds.includes(id)
+	);
+	try {
+		const updateSkills = db.transaction(() => {
+			const remove = db.prepare(`
+				DELETE FROM job_skills
+				WHERE job_id = ?
+				AND skill_id = ?
+			`);
+			for (const skillId of skillsToRemove) {
+				remove.run(jobId, skillId);
+			}
+			const add = db.prepare(`
+				INSERT OR IGNORE INTO job_skills
+				(job_id, skill_id)
+				VALUES (?, ?)
+			`);
+			for (const skillId of skillsToAdd) {
+				add.run(jobId, skillId);
+			}
+		});
+		updateSkills();
+		res.json(getJobById(jobId));
+	} catch (error) {
+		console.error("Failed to update job skills:", error);
+		res.status(500).json({ error: "failed to update skills" });
+	}
+});
+
 // token middleware
 const authenticateToken = (_req, res, next) => {
 	// get token from header

@@ -185,6 +185,11 @@ Links the skill to the job, creating the skill first if it does not exist yet. L
 
 Removes the link between the job and the skill (the skill itself is kept).
 
+- `PUT /api/jobs/:jobId/skills`
+- Body: `{"skill_ids": [1, 2, 3]}`
+
+Replace the current job-skill relationships with the provided skill list.
+
 ## Commands to get started
 
 To install dependencies:
