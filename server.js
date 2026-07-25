@@ -336,6 +336,15 @@ app.post("/api/skills", (req, res) => {
 	}
 });
 
+app.get("/api/skills/:id", (req, res) => {
+	const skill = db.prepare(`SELECT * FROM skills WHERE id = ? AND user_id = ?`)
+		.get(req.params.id, DEV_USER_ID);
+	if (!skill) {
+		return res.status(404).json({ error: "skill not found" });
+	}
+	res.json(skill);
+});
+
 app.put("/api/skills/:id", (req, res) => {
 	const skill = db.prepare("SELECT * FROM skills WHERE id = ? AND user_id = ?")
 		.get(req.params.id, DEV_USER_ID);

@@ -168,6 +168,11 @@ Expected response: a JSON array of your skills, each with `comfort_level` (0-100
 
 Expected response: the created skill as JSON. `comfort_level` is optional (defaults to 0). Returns `409` if the skill already exists.
 
+- `GET /api/skills/:id`
+- URL: `http://localhost:3000/api/skills/:id`
+
+Expected response: a single skill record as JSON. Returns `404` if the skill does not exist.
+
 - `PUT /api/skills/:id`
 - Body: `{"comfort_level": 90}` (both fields optional: `name`, `comfort_level`)
 
