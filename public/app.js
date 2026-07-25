@@ -298,6 +298,61 @@ function renderSkillDemand(skills, totalApplications) {
 	}
 }
 
+async function loadManageSkills() {
+	const container = document.getElementById("manage-skills-list");
+	if (!container) return;
+	container.replaceChildren();
+	try {
+		const skills = await api("/api/skills");
+		if (skills.length === 0) {
+			container.append(
+				el("p", "No skills available.")
+			);
+			return;
+		}
+		for (const skill of skills) {
+			const row = document.createElement("tr");
+			row.dataset.skillId = skill.id;
+			row.dataset.skillName = skill.name;
+			const nameCell = document.createElement("td");
+			nameCell.className = "skill-name-cell";
+			nameCell.textContent = skill.name;
+			const proficiencyCell = document.createElement("td");
+			proficiencyCell.className = "skill-proficiency-cell";
+			const wrapper = document.createElement("div");
+			wrapper.className = "skill-progress-wrapper";
+			const progressBar = document.createElement("div");
+			progressBar.className = "percentage-bar";
+			const percentage = document.createElement("div");
+			percentage.className = "percentage";
+			percentage.style.width = `${skill.comfort_level}%`;
+			const percentageText = document.createElement("span");
+			percentageText.textContent = `${skill.comfort_level}%`;
+			progressBar.append(percentage);
+			wrapper.append(progressBar, percentageText);
+			proficiencyCell.append(wrapper);
+			const actionCell = document.createElement("td");
+			actionCell.className = "skill-actions-cell";
+			const editButton = document.createElement("button");
+			editButton.type = "button";
+			editButton.className = "skill-edit-button edit-skill";
+			editButton.setAttribute("aria-label", `Edit ${skill.name}`);
+			editButton.textContent = "Edit";
+			const deleteButton = document.createElement("button");
+			deleteButton.type = "button";
+			deleteButton.className = "skill-delete-button delete-skill";
+			deleteButton.setAttribute("aria-label", `Delete ${skill.name}`);
+			deleteButton.textContent = "Delete";
+			actionCell.append(editButton, deleteButton);
+			row.append(nameCell, proficiencyCell, actionCell);
+			container.append(row);
+		}
+	} catch (error) {
+		console.error("Failed to load manage skills:", error);
+		container.append(el("p", "Unable to load skills."));
+	}
+}
+
 async function loadContacts() {
 	const container = document.getElementById("contacts-list");
 	if (!container) return;
@@ -628,7 +683,7 @@ function setupAddContactDialog() {
 }
 
 function setupActionMenus() {
-	document.addEventListener("click", (event) => {
+	document.addEventListener("click", async (event) => {
 		const menuButton = event.target.closest(".action-menu-button");
 		const editApplicationButton = event.target.closest(".edit-application");
 		const deleteApplicationButton = event.target.closest(".delete-application");
@@ -636,6 +691,8 @@ function setupActionMenus() {
 		const deleteContactButton = event.target.closest(".delete-contact");
 		const openProfileButton = event.target.closest(".open-profile");
 		const manageSkillsButton = event.target.closest(".manage-skills");
+		const editSkillButton = event.target.closest(".edit-skill");
+		const deleteSkillButton = event.target.closest(".delete-skill");
 		if (menuButton) {
 			const container = menuButton.closest(".action-menu-container");
 			const menu = container?.querySelector(".action-menu");
@@ -709,9 +766,37 @@ function setupActionMenus() {
 		}
 		if (manageSkillsButton) {
 			closeAllActionMenus();
-			// Temporary preview
 			const dialog = document.getElementById("manage-skills-dialog");
-			if (dialog && !dialog.open) dialog.showModal();
+			if (dialog && !dialog.open) {
+				await loadManageSkills();
+				dialog.showModal();
+			}
+			return;
+		}
+		if (editSkillButton) {
+			const row = editSkillButton.closest("[data-skill-id]");
+			const skillId = row?.dataset.skillId;
+			closeAllActionMenus();
+			const dialog = document.getElementById("edit-skill-dialog");
+			if (dialog && !dialog.open) {
+				dialog.dataset.skillId = skillId;
+				dialog.showModal();
+			}
+			return;
+		}
+		if (deleteSkillButton) {
+			const row = deleteSkillButton.closest("[data-skill-id]");
+			const skillId = row?.dataset.skillId;
+			const skillName = row?.dataset.skillName;
+			closeAllActionMenus();
+			const dialog = document.getElementById("delete-confirm-dialog");
+			if (dialog && !dialog.open) {
+				dialog.dataset.deleteType = "skill";
+				dialog.dataset.deleteId = skillId;
+				dialog.dataset.deleteDetail = `"${skillName}"`;
+				updateDeleteConfirmMessage(dialog);
+				dialog.showModal();
+			}
 			return;
 		}
 		closeAllActionMenus();
@@ -874,6 +959,17 @@ function setupDeleteConfirmDialog() {
 				});
 				if (window.location.hash === "#/contacts") {
 					await loadContacts();
+				}
+			}
+			if (deleteType === "skill") {
+				await api(`/api/skills/${deleteId}`, {
+					method: "DELETE"
+				});
+				if (window.location.hash === "#/skills") {
+					await loadSkills();
+				}
+				if (document.getElementById("manage-skills-dialog")?.open) {
+					await loadManageSkills();
 				}
 			}
 			clearDeleteTarget(dialog, message);
