@@ -526,42 +526,16 @@ function getSelectedApplicationSkills(dialog) {
 	}));
 }
 
-// add skill dialog helper funciton
 function setupAddSkillDialog() {
 	const dialog = document.getElementById("add-skill-dialog");
+	const form = document.getElementById("add-skill-form");
 	const openButtons = document.querySelectorAll(".open-add-skill");
 	const closeButton = document.getElementById("close-add-skill");
 	const cancelButton = document.getElementById("cancel-add-skill");
-	if (!dialog) return;
-	openButtons.forEach((button) => {
-		button.addEventListener("click", () => {
-		dialog.showModal();
-		});
-	});
-	closeButton?.addEventListener("click", () => {
-		dialog.close();
-	});
-	cancelButton?.addEventListener("click", () => {
-		dialog.close();
-	});
-	// temparory code to prevent form submission ///////////////////
-	// remove after connect with backend ///////////////////////////
-	const form = document.getElementById("add-skill-form");
-	form?.addEventListener("submit", (event) => {
-		event.preventDefault();
-	});
-	// temparory code end here /////////////////////////////////////
-}
-
-// add contact dialog helper function
-function setupAddContactDialog() {
-	const dialog = document.getElementById("add-contact-dialog");
-	const openButtons = document.querySelectorAll(".open-add-contact");
-	const closeButton = document.getElementById("close-add-contact");
-	const cancelButton = document.getElementById("cancel-add-contact");
-	if (!dialog) return;
-	openButtons.forEach((button) => {
-		button.addEventListener("click", () => {
+	if (!dialog || !form) return;
+	openButtons.forEach((openButton) => {
+		openButton.addEventListener("click", () => {
+			form.reset();
 			dialog.showModal();
 		});
 	});
@@ -571,13 +545,81 @@ function setupAddContactDialog() {
 	cancelButton?.addEventListener("click", () => {
 		dialog.close();
 	});
-	// temparory code to prevent form submission ///////////////////
-	// remove after connect with backend ///////////////////////////
-	const form = document.getElementById("add-contact-form");
-	form?.addEventListener("submit", (event) => {
+	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
+		const formData = new FormData(form);
+		const skillData = {
+			name: formData.get("name")?.trim(),
+			comfort_level: Number(
+				formData.get("comfortLevel")
+			)
+		};
+		try {
+			await api("/api/skills", {
+				method: "POST",
+				body: JSON.stringify(skillData)
+			});
+			form.reset();
+			dialog.close();
+			if (window.location.hash === "#/skills") {
+				await loadSkills();
+			}
+			const addApplicationDialog = document.getElementById("add-application-dialog");
+			if (addApplicationDialog?.open) {
+				await loadApplicationSkillOptions(
+					addApplicationDialog
+				);
+			}
+		} catch (error) {
+			console.error("Failed to add skill:", error);
+		}
 	});
-	// temparory code end here /////////////////////////////////////
+}
+
+function setupAddContactDialog() {
+	const dialog = document.getElementById("add-contact-dialog");
+	const form = document.getElementById("add-contact-form");
+	const openButtons = document.querySelectorAll(".open-add-contact");
+	const closeButton = document.getElementById("close-add-contact");
+	const cancelButton = document.getElementById("cancel-add-contact");
+	if (!dialog || !form) return;
+	openButtons.forEach((openButton) => {
+		openButton.addEventListener("click", () => {
+			form.reset();
+			dialog.showModal();
+		});
+	});
+	closeButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	cancelButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	form.addEventListener("submit", async (event) => {
+		event.preventDefault();
+		const formData = new FormData(form);
+		const contactData = {
+			name: formData.get("name")?.trim(),
+			title: formData.get("title")?.trim() || "",
+			company: formData.get("company")?.trim() || "",
+			email: formData.get("email")?.trim() || "",
+			linkedin: formData.get("linkedin")?.trim() || "",
+			notes: formData.get("notes")?.trim() || ""
+		};
+		try {
+			await api("/api/contacts", {
+				method: "POST",
+				body: JSON.stringify(contactData)
+			});
+			form.reset();
+			dialog.close();
+			if (window.location.hash === "#/contacts") {
+				await loadContacts();
+			}
+		} catch (error) {
+			console.error("Failed to add contact:", error);
+		}
+	});
 }
 
 // setup action menu helper function
