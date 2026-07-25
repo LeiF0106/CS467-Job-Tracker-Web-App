@@ -77,15 +77,26 @@ app.use(express.static(path.join(__dirname, "public")));
 const DEV_USER_ID = 1;
 const STATUSES = ["Wishlist", "Applied", "Interviewing", "Offer", "Rejected"];
 
-const getJobById = (jobId) => db.prepare(
-	`SELECT j.*,
-	        (SELECT GROUP_CONCAT(s.name, ', ')
-	           FROM job_skills js
-	           JOIN skills s ON s.id = js.skill_id
-	          WHERE js.job_id = j.id) AS skills
-	   FROM jobs j
-	  WHERE j.id = ? AND j.user_id = ?`
-).get(jobId, DEV_USER_ID);
+const getSkillsByJobId = (jobId) => db.prepare(`
+	SELECT s.id, s.name
+	FROM job_skills js
+	JOIN skills s ON s.id = js.skill_id
+	WHERE js.job_id = ?
+	ORDER BY s.name ASC
+`).all(jobId);
+
+const getJobById = (jobId) => {
+	const job = db.prepare(`
+		SELECT *
+		FROM jobs
+		WHERE id = ? AND user_id = ?
+	`).get(jobId, DEV_USER_ID);
+	if (!job) return undefined;
+	return {
+		...job,
+		skills: getSkillsByJobId(job.id)
+	};
+};
 
 const getContactById = (contactId) => db.prepare(
 	"SELECT * FROM contacts WHERE id = ? AND user_id = ?"
@@ -104,16 +115,16 @@ const normalizeNullableText = (value) => {
 
 app.get("/api/jobs", (_req, res) => {
 	const jobs = db.prepare(`
-		SELECT j.*,
-		       (SELECT GROUP_CONCAT(s.name, ', ')
-		          FROM job_skills js
-		          JOIN skills s ON s.id = js.skill_id
-		         WHERE js.job_id = j.id) AS skills
-		  FROM jobs j
-		 WHERE j.user_id = ?
-		 ORDER BY j.date_applied DESC, j.id DESC
+		SELECT *
+		FROM jobs
+		WHERE user_id = ?
+		ORDER BY date_applied DESC, id DESC
 	`).all(DEV_USER_ID);
-	res.json(jobs);
+	const jobsWithSkills = jobs.map((job) => ({
+		...job,
+		skills: getSkillsByJobId(job.id)
+	}));
+	res.json(jobsWithSkills);
 });
 
 app.post("/api/jobs", (_req, res) => {
@@ -360,6 +371,58 @@ app.delete("/api/skills/:id", (req, res) => {
 	}
 	res.status(204).end();
 });
+
+// Alternative implementation for adding a job-skill relationship.
+// This version uses skill_id as input instead of skill name.
+// It assumes the skill already exists in the skills table.
+// If the skill_id does not exist, it returns a 404 error.
+//
+// Advantages:
+// - Avoids name lookup before inserting into job_skills.
+// - Uses IDs consistently with the relational database design.
+// - Prevents ambiguity caused by skill names.
+//
+// Trade-off:
+// - Cannot automatically create a new skill during relationship creation.
+// - Requires frontend to create the skill first.
+//
+// Please review and decide which approach to use, then remove the unused implementation.
+/*
+app.post("/api/jobs/:id/skills", (req, res) => {
+	const jobId = Number(req.params.id);
+	const { skill_id } = req.body;
+	if (!Number.isInteger(jobId)) {
+		return res.status(400).json({ error: "invalid job id" });
+	}
+	if (!Number.isInteger(skill_id)) {
+		return res.status(400).json({ error: "invalid skill id" });
+	}
+	const job = db.prepare(`
+		SELECT id
+		FROM jobs
+		WHERE id = ?
+		AND user_id = ?
+	`).get(jobId, DEV_USER_ID);
+	if (!job) {
+		return res.status(404).json({ error: "job not found" });
+	}
+	const skill = db.prepare(`
+		SELECT id, name
+		FROM skills
+		WHERE id = ?
+		AND user_id = ?
+	`).get(skill_id, DEV_USER_ID);
+	if (!skill) {
+		return res.status(404).json({ error: "skill not found" });
+	}
+	db.prepare(`
+		INSERT OR IGNORE INTO job_skills
+		(job_id, skill_id)
+		VALUES (?, ?)
+	`).run(jobId, skill_id);
+	res.status(201).json(skill);
+});
+*/
 
 app.post("/api/jobs/:id/skills", (req, res) => {
 	const { name } = req.body || {};

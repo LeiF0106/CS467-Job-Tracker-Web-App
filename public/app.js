@@ -108,7 +108,7 @@ async function loadDashboard() {
 				el("td", job.role),
 				el("td", job.date_applied || "—"),
 				el("td", job.status),
-				el("td", job.skills || "—")
+				el("td", formatSkills(job.skills))
 			);
 			// Action menu column
 			const actionCell = document.createElement("td");
@@ -173,7 +173,7 @@ async function loadApplications() {
 				el("td", job.role),
 				el("td", job.date_applied || "—"),
 				el("td", job.status),
-				el("td", job.skills || "—")
+				el("td", formatSkills(job.skills))
 			);
 			// Action menu column
 			const actionCell = document.createElement("td");
@@ -463,6 +463,13 @@ function fullWidthRow(message) {
 	cell.colSpan = 5;
 	row.append(cell);
 	return row;
+}
+
+function formatSkills(skills) {
+	if (!Array.isArray(skills) || skills.length === 0) {
+		return "—";
+	}
+	return skills.map((skill) => skill.name).join(", ");
 }
 
 // password toggle helper function
