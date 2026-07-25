@@ -465,6 +465,18 @@ async function loadEditApplicationForm(applicationId) {
 	}
 }
 
+async function loadEditSkillForm(skillId) {
+	const form = document.getElementById("edit-skill-form");
+	if (!form) return;
+	try {
+		const skill = await api(`/api/skills/${skillId}`);
+		form.elements.name.value = skill.name || "";
+		form.elements.comfortLevel.value = skill.comfort_level ?? 0;
+	} catch (error) {
+		console.error("Failed to load skill for edit:", error);
+	}
+}
+
 function getInitials(name) {
 	return name
 		.split(" ")
@@ -815,7 +827,8 @@ function setupActionMenus() {
 			closeAllActionMenus();
 			const dialog = document.getElementById("edit-skill-dialog");
 			if (dialog && !dialog.open) {
-				dialog.dataset.skillId = skillId;
+				dialog.dataset.editId = skillId;
+				await loadEditSkillForm(skillId);
 				dialog.showModal();
 			}
 			return;
@@ -1080,18 +1093,43 @@ function setupEditSkillDialog() {
 	const form = document.getElementById("edit-skill-form");
 	if (!dialog) return;
 	closeButton?.addEventListener("click", () => {
+		clearEditTarget(dialog);
 		dialog.close();
 	});
 	cancelButton?.addEventListener("click", () => {
+		clearEditTarget(dialog);
 		dialog.close();
 	});
-	form?.addEventListener("submit", (event) => {
+	form?.addEventListener("submit", async (event) => {
 		event.preventDefault();
-		// Temporary preview
-		console.log("Save edited skill");
-		// Later:
-		// PUT /api/skills/:id
-		dialog.close();
+		const skillId = dialog.dataset.editId;
+		if (!skillId) {
+			console.error("Missing skill id");
+			return;
+		}
+		const formData = new FormData(form);
+		const skillData = {
+			name: formData.get("name")?.trim(),
+			comfort_level: Number(
+				formData.get("comfortLevel")
+			)
+		};
+		try {
+			await api(`/api/skills/${skillId}`, {
+				method: "PUT",
+				body: JSON.stringify(skillData)
+			});
+			clearEditTarget(dialog);
+			dialog.close();
+			if (window.location.hash === "#/skills") {
+				await loadSkills();
+			}
+			if (document.getElementById("manage-skills-dialog")?.open) {
+				await loadManageSkills();
+			}
+		} catch (error) {
+			console.error("Failed to update skill:", error);
+		}
 	});
 }
 
