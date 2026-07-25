@@ -477,6 +477,22 @@ async function loadEditSkillForm(skillId) {
 	}
 }
 
+async function loadEditContactForm(contactId) {
+	const form = document.getElementById("edit-contact-form");
+	if (!form) return;
+	try {
+		const contact = await api(`/api/contacts/${contactId}`);
+		form.elements.name.value = contact.name || "";
+		form.elements.title.value = contact.title || "";
+		form.elements.company.value = contact.company || "";
+		form.elements.email.value = contact.email || "";
+		form.elements.linkedin.value = contact.linkedin || "";
+		form.elements.notes.value = contact.notes || "";
+	} catch (error) {
+		console.error("Failed to load contact for edit:",  error);
+	}
+}
+
 function getInitials(name) {
 	return name
 		.split(" ")
@@ -782,10 +798,10 @@ function setupActionMenus() {
 			const row = editContactButton.closest("[data-contact-id]");
 			const contactId = row?.dataset.contactId;
 			closeAllActionMenus();
-			// Temporary preview
 			const dialog = document.getElementById("edit-contact-dialog");
 			if (dialog && !dialog.open) {
-				dialog.dataset.contactId = contactId;
+				dialog.dataset.editId = contactId;
+				await loadEditContactForm(contactId);
 				dialog.showModal();
 			}
 			return;
@@ -931,11 +947,11 @@ function setupEditApplicationDialog() {
 	const form = document.getElementById("edit-application-form");
 	if (!dialog || !form) return;
 	closeButton?.addEventListener("click", () => {
-		clearEditTarget(dialog)
+		clearEditTarget(dialog);
 		dialog.close();
 	});
 	cancelButton?.addEventListener("click", () => {
-		clearEditTarget(dialog)
+		clearEditTarget(dialog);
 		dialog.close();
 	});
 	form?.addEventListener("submit", async (event) => {
@@ -965,7 +981,7 @@ function setupEditApplicationDialog() {
 					skill_ids: selectedSkills.map((skill) => skill.id)
 				})
 			});
-			clearEditTarget(dialog)
+			clearEditTarget(dialog);
 			dialog.close();
 			if (window.location.hash === "#/dashboard") {
 				await loadDashboard();
@@ -980,7 +996,6 @@ function setupEditApplicationDialog() {
 	});
 }
 
-// edit contact dialog helper function
 function setupEditContactDialog() {
 	const dialog = document.getElementById("edit-contact-dialog");
 	const closeButton = document.getElementById("close-edit-contact");
@@ -988,18 +1003,42 @@ function setupEditContactDialog() {
 	const form = document.getElementById("edit-contact-form");
 	if (!dialog) return;
 	closeButton?.addEventListener("click", () => {
+		clearEditTarget(dialog);
 		dialog.close();
 	});
 	cancelButton?.addEventListener("click", () => {
+		clearEditTarget(dialog);
 		dialog.close();
 	});
-	form?.addEventListener("submit", (event) => {
+	form?.addEventListener("submit", async (event) => {
 		event.preventDefault();
-		// Temporary preview
-		console.log("Save edited contact");
-		// Later:
-		// PUT /api/contacts/:id
-		dialog.close();
+		const contactId = dialog.dataset.editId;
+		if (!contactId) {
+			console.error("Missing contact id");
+			return;
+		}
+		const formData = new FormData(form);
+		const contactData = {
+			name: formData.get("name")?.trim(),
+			title: formData.get("title")?.trim() || "",
+			company: formData.get("company")?.trim() || "",
+			email: formData.get("email")?.trim() || "",
+			linkedin: formData.get("linkedin")?.trim() || "",
+			notes: formData.get("notes")?.trim() || ""
+		};
+		try {
+			await api(`/api/contacts/${contactId}`, {
+				method: "PUT",
+				body: JSON.stringify(contactData)
+			});
+			clearEditTarget(dialog);
+			dialog.close();
+			if (window.location.hash === "#/contacts") {
+				await loadContacts();
+			}
+		} catch (error) {
+			console.error("Failed to update contact:", error);
+		}
 	});
 }
 
