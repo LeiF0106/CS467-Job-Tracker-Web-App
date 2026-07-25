@@ -17,7 +17,7 @@ const ROUTES = {
 	"#/register": {viewId: "view-register", load: null, public: true},
 	// temporary code end here /////////////////////////////////////////
 	"#/dashboard": { viewId: "view-dashboard", load: loadDashboard },
-	"#/applications": { viewId: "view-applications", load: loadApplication },
+	"#/applications": { viewId: "view-applications", load: loadApplications },
 	"#/skills": { viewId: "view-skills", load: loadSkills },
 	"#/contacts": { viewId: "view-contacts", load: loadContacts },
 };
@@ -152,7 +152,7 @@ async function loadDashboard() {
 	}
 }
 
-async function loadApplication() {
+async function loadApplications() {
 	const tbody = document.getElementById("application-table");
 	tbody.replaceChildren();
 
@@ -425,16 +425,18 @@ function setupPasswordToggle(buttonId, inputId) {
 	});
 }
 
-// add application dialog helper function
 function setupAddApplicationDialog() {
 	const dialog = document.getElementById("add-application-dialog");
+	const form = document.getElementById("add-application-form");
 	const openButtons = document.querySelectorAll(".open-add-application");
 	const closeButton = document.getElementById("close-add-application");
 	const cancelButton = document.getElementById("cancel-add-application");
-	if (!dialog) return;
-	openButtons.forEach((button) => {
-		button.addEventListener("click", () => {
+	if (!dialog || !form) return;
+	openButtons.forEach((openButton) => {
+		openButton.addEventListener("click", async () => {
+			form.reset();
 			dialog.showModal();
+			await loadApplicationSkillOptions(dialog);
 		});
 	});
 	closeButton?.addEventListener("click", () => {
@@ -443,20 +445,85 @@ function setupAddApplicationDialog() {
 	cancelButton?.addEventListener("click", () => {
 		dialog.close();
 	});
-	// temparory code to prevent form submission ///////////////////
-	// remove after connect with backend ///////////////////////////
-	const form = document.getElementById("add-application-form");
-	form?.addEventListener("submit", (event) => {
+	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
+		const formData = new FormData(form);
+		const applicationData = {
+			company: formData.get("company")?.trim(),
+			role: formData.get("role")?.trim(),
+			status: formData.get("status"),
+			date_applied: formData.get("dateApplied"),
+			notes: formData.get("notes")?.trim() || ""
+		};
+		const selectedSkills = getSelectedApplicationSkills(dialog);
+		try {
+			const newApplication = await api("/api/jobs", {
+				method: "POST",
+				body: JSON.stringify(applicationData)
+			});
+			await Promise.all(
+				selectedSkills.map((skill) =>
+					api(
+						`/api/jobs/${newApplication.id}/skills`,
+						{
+							method: "POST",
+							body: JSON.stringify({ name: skill.name })
+						}
+					)
+				)
+			);
+			form.reset();
+			dialog.close();
+			if (window.location.hash === "#/dashboard") {
+				await loadDashboard();
+			} else if (
+				window.location.hash === "#/applications"
+			) {
+				await loadApplications();
+			}
+		} catch (error) {
+			console.error("Failed to add application:", error);
+		}
 	});
-	// temparory code end here /////////////////////////////////////
-	const skillOptions = dialog.querySelectorAll(".skill-option");
-	skillOptions.forEach((skillOption) => {
-		skillOption.addEventListener("click", () => {
-			const isSelected = skillOption.getAttribute("aria-pressed") === "true";
-			skillOption.setAttribute("aria-pressed", String(!isSelected));
+}
+
+async function loadApplicationSkillOptions(dialog) {
+	const container = dialog.querySelector("#application-skill-options");
+	if (!container) return;
+	container.replaceChildren();
+	try {
+		const skills = await api("/api/skills");
+		if (skills.length === 0) {
+			container.append(el("p", "No skills available yet."));
+			return;
+		}
+		skills.forEach((skill) => {
+			const skillOption = document.createElement("button");
+			skillOption.type = "button";
+			skillOption.className = "skill-option";
+			skillOption.dataset.skillId = skill.id;
+			skillOption.dataset.skillName = skill.name;
+			skillOption.textContent = skill.name;
+			skillOption.setAttribute("aria-pressed", "false");
+			skillOption.addEventListener("click", () => {
+				const isSelected = skillOption.getAttribute("aria-pressed") === "true";
+				skillOption.setAttribute("aria-pressed", String(!isSelected));
+			});
+			container.append(skillOption);
 		});
-	});
+	} catch (error) {
+		console.error("Failed to load application skills:", error);
+		container.append(el("p", "Unable to load skills."));
+	}
+}
+
+function getSelectedApplicationSkills(dialog) {
+	return Array.from(
+		dialog.querySelectorAll(".skill-option[aria-pressed='true']")
+	).map((skillOption) => ({
+		id: Number(skillOption.dataset.skillId),
+		name: skillOption.dataset.skillName
+	}));
 }
 
 // add skill dialog helper funciton
