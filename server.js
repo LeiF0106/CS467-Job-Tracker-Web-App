@@ -65,6 +65,11 @@ CREATE TABLE IF NOT EXISTS contacts (
   job_id     INTEGER REFERENCES jobs(id) ON DELETE SET NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE INDEX IF NOT EXISTS idx_jobs_user_date ON jobs (user_id, date_applied DESC);
+CREATE INDEX IF NOT EXISTS idx_contacts_user_created ON contacts (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_contacts_job ON contacts (job_id);
+CREATE INDEX IF NOT EXISTS idx_job_skills_skill ON job_skills (skill_id);
 `);
 
 // temp user until auth is wired to this table; routes use it via DEV_USER_ID
@@ -325,6 +330,21 @@ app.post("/api/skills", (req, res) => {
 	}
 });
 
+app.get("/api/skills/:id", (req, res) => {
+	const skill = db.prepare(`
+		SELECT s.id, s.name, s.comfort_level,
+		       COUNT(js.job_id) AS demand
+		  FROM skills s
+		  LEFT JOIN job_skills js ON js.skill_id = s.id
+		 WHERE s.id = ? AND s.user_id = ?
+		 GROUP BY s.id
+	`).get(req.params.id, DEV_USER_ID);
+	if (!skill) {
+		return res.status(404).json({ error: "skill not found" });
+	}
+	res.json(skill);
+});
+
 app.put("/api/skills/:id", (req, res) => {
 	const skill = db.prepare("SELECT * FROM skills WHERE id = ? AND user_id = ?")
 		.get(req.params.id, DEV_USER_ID);
@@ -393,6 +413,18 @@ app.delete("/api/jobs/:jobId/skills/:skillId", (req, res) => {
 		return res.status(404).json({ error: "link not found" });
 	}
 	res.status(204).end();
+});
+
+app.get("/api/stats", (req, res) => {
+	const stats = db.prepare(`
+		SELECT COUNT(*) AS total,
+		       COALESCE(SUM(status = 'Interviewing'), 0) AS interviewing,
+		       COALESCE(SUM(status = 'Offer'), 0) AS offers,
+		       COALESCE(SUM(status = 'Applied'), 0) AS applied
+		  FROM jobs
+		 WHERE user_id = ?
+	`).get(DEV_USER_ID);
+	res.json(stats);
 });
 
 // token middleware
