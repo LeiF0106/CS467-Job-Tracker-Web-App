@@ -12,14 +12,28 @@ async function api(path, options = {}) {
 
 // hash routing (#/dashboard) so refresh and back/forward work with no server config
 const ROUTES = {
-	"#/dashboard": { viewId: "view-dashboard", load: loadDashboard },
+	// temporary routes to review the login & register page ////////////
+	"#/login": { viewId: "view-login", load: null, public: true },
+	"#/register": {viewId: "view-register", load: null, public: true},
+	// temporary code end here /////////////////////////////////////////
+	// temporary code to review the sample data for loadDashboard //////
+	// will recover the following code after connect the backend ///////
+	//"#/dashboard": { viewId: "view-dashboard", load: loadDashboard },
+	"#/dashboard": { viewId: "view-dashboard", load: null },
+	// temporary code end here /////////////////////////////////////////
 	"#/applications": { viewId: "view-applications", load: null },
 	"#/skills": { viewId: "view-skills", load: null },
 	"#/contacts": { viewId: "view-contacts", load: null },
 };
 
 function renderRoute() {
-	const hash = ROUTES[location.hash] ? location.hash : "#/content";
+	// temporary code for review the login & register pages
+	const hash = ROUTES[location.hash] ? location.hash : "#/login";
+	const appShell = document.getElementById("app-shell");
+	const isAuthPage = hash === "#/login" || hash === "#/register";
+	if (appShell) appShell.hidden = isAuthPage;
+	// temporary code end here ////////////////////////////
+	//const hash = ROUTES[location.hash] ? location.hash : "#/content";
 	const route = ROUTES[hash];
 
 	document.querySelectorAll(".view").forEach((v) => {
@@ -33,7 +47,44 @@ function renderRoute() {
 }
 
 window.addEventListener("hashchange", renderRoute);
-document.addEventListener("DOMContentLoaded", renderRoute);
+// code below comment out to allow adding new handlers for review new pages ///
+// will be cleaned when integrating backend ///////////////////////////////////
+//document.addEventListener("DOMContentLoaded", renderRoute);
+// this is the new code to allow review new pages /////////////////////////////
+document.addEventListener("DOMContentLoaded", () => {
+	renderRoute();
+	setupPasswordToggle(
+		"toggle-password-button",
+		"login-password"
+	);
+	setupPasswordToggle(
+		"toggle-register-password-button",
+		"register-password"
+	);
+	setupPasswordToggle(
+		"toggle-register-confirm-password-button",
+		"register-confirm-password"
+	);
+	setupPasswordToggle(
+		"toggle-profile-password-button",
+		"profile-password"
+	);
+	setupPasswordToggle(
+		"toggle-profile-confirm-password-button",
+		"profile-confirm-password"
+	);
+	setupAddApplicationDialog();
+	setupAddSkillDialog();
+	setupAddContactDialog();
+	setupActionMenus();
+	setupProfileDialog();
+	setupEditApplicationDialog();
+	setupEditContactDialog();
+	setupDeleteConfirmDialog();
+	setupManageSkillsDialog();
+	setupEditSkillDialog();
+	setupManageSkillActions();
+});
 
 // textContent (not innerHTML) so user-entered data can't inject markup
 function el(tag, text) {
@@ -74,4 +125,402 @@ function fullWidthRow(message) {
 	cell.colSpan = 5;
 	row.append(cell);
 	return row;
+}
+
+// password toggle helper function
+function setupPasswordToggle(buttonId, inputId) {
+	const toggleButton = document.getElementById(buttonId);
+	const passwordInput = document.getElementById(inputId);
+	if (!toggleButton || !passwordInput) return;
+	toggleButton.addEventListener("click", () => {
+		const passwordIsHidden = passwordInput.type === "password";
+		passwordInput.type = passwordIsHidden ? "text" : "password";
+		toggleButton.classList.toggle("password-visible", passwordIsHidden);
+		toggleButton.setAttribute(
+			"aria-pressed",
+			String(passwordIsHidden)
+		);
+		toggleButton.setAttribute(
+			"aria-label",
+			passwordIsHidden ? "Hide password" : "Show password"
+		);
+	});
+}
+
+// add application dialog helper function
+function setupAddApplicationDialog() {
+	const dialog = document.getElementById("add-application-dialog");
+	const openButtons = document.querySelectorAll(".open-add-application");
+	const closeButton = document.getElementById("close-add-application");
+	const cancelButton = document.getElementById("cancel-add-application");
+	if (!dialog) return;
+	openButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			dialog.showModal();
+		});
+	});
+	closeButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	cancelButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	// temparory code to prevent form submission ///////////////////
+	// remove after connect with backend ///////////////////////////
+	const form = document.getElementById("add-application-form");
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+	});
+	// temparory code end here /////////////////////////////////////
+	const skillOptions = dialog.querySelectorAll(".skill-option");
+	skillOptions.forEach((skillOption) => {
+		skillOption.addEventListener("click", () => {
+			const isSelected = skillOption.getAttribute("aria-pressed") === "true";
+			skillOption.setAttribute("aria-pressed", String(!isSelected));
+		});
+	});
+}
+
+// add skill dialog helper funciton
+function setupAddSkillDialog() {
+	const dialog = document.getElementById("add-skill-dialog");
+	const openButtons = document.querySelectorAll(".open-add-skill");
+	const closeButton = document.getElementById("close-add-skill");
+	const cancelButton = document.getElementById("cancel-add-skill");
+	if (!dialog) return;
+	openButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+		dialog.showModal();
+		});
+	});
+	closeButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	cancelButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	// temparory code to prevent form submission ///////////////////
+	// remove after connect with backend ///////////////////////////
+	const form = document.getElementById("add-skill-form");
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+	});
+	// temparory code end here /////////////////////////////////////
+}
+
+// add contact dialog helper function
+function setupAddContactDialog() {
+	const dialog = document.getElementById("add-contact-dialog");
+	const openButtons = document.querySelectorAll(".open-add-contact");
+	const closeButton = document.getElementById("close-add-contact");
+	const cancelButton = document.getElementById("cancel-add-contact");
+	if (!dialog) return;
+	openButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			dialog.showModal();
+		});
+	});
+	closeButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	cancelButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	// temparory code to prevent form submission ///////////////////
+	// remove after connect with backend ///////////////////////////
+	const form = document.getElementById("add-contact-form");
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+	});
+	// temparory code end here /////////////////////////////////////
+}
+
+// setup action menu helper function
+function setupActionMenus() {
+	document.addEventListener("click", (event) => {
+		const menuButton = event.target.closest(".action-menu-button");
+		const editApplicationButton = event.target.closest(".edit-application");
+		const deleteApplicationButton = event.target.closest(".delete-application");
+		const editContactButton = event.target.closest(".edit-contact");
+		const deleteContactButton = event.target.closest(".delete-contact");
+		const openProfileButton = event.target.closest(".open-profile");
+		const manageSkillsButton = event.target.closest(".manage-skills");
+		if (menuButton) {
+			const container = menuButton.closest(".action-menu-container");
+			const menu = container?.querySelector(".action-menu");
+			if (!menu) return;
+			const shouldOpen = menu.hidden;
+			closeAllActionMenus();
+			menu.hidden = !shouldOpen;
+			menuButton.setAttribute("aria-expanded", String(shouldOpen));
+			return;
+		}
+		if (editApplicationButton) {
+			const row = editApplicationButton.closest("[data-application-id]");
+			const applicationId = row?.dataset.applicationId;
+			closeAllActionMenus();
+			// Temporary preview
+			const dialog = document.getElementById("edit-application-dialog");
+			if (dialog && !dialog.open) {
+				dialog.dataset.applicationId = applicationId;
+				dialog.showModal();
+			}
+			return;
+		}
+		if (deleteApplicationButton) {
+			const row = deleteApplicationButton.closest("[data-application-id]");
+			const applicationId = row?.dataset.applicationId;
+			closeAllActionMenus();
+			// Temporary preview
+			const dialog = document.getElementById("delete-confirm-dialog");
+			if (dialog && !dialog.open) {
+				dialog.dataset.applicationId = applicationId;
+				dialog.showModal();
+			}
+			return;
+		}
+		if (editContactButton) {
+			const row = editContactButton.closest("[data-contact-id]");
+			const contactId = row?.dataset.contactId;
+			closeAllActionMenus();
+			// Temporary preview
+			const dialog = document.getElementById("edit-contact-dialog");
+			if (dialog && !dialog.open) {
+				dialog.dataset.contactId = contactId;
+				dialog.showModal();
+			}
+			return;
+		}
+		if (deleteContactButton) {
+			const row = deleteContactButton.closest("[data-contact-id]");
+			const contactId = row?.dataset.contactId;
+			closeAllActionMenus();
+			// Temporary preview
+			const dialog = document.getElementById("delete-confirm-dialog");
+			if (dialog && !dialog.open) {
+				dialog.dataset.contactId = contactId;
+				dialog.showModal();
+			}
+			return;
+		}
+		if (openProfileButton) {
+			closeAllActionMenus();
+			// Temporary preview
+			const dialog = document.querySelector("#profile-dialog");
+			if (dialog && !dialog.open) dialog.showModal();
+			return;
+		}
+		if (manageSkillsButton) {
+			closeAllActionMenus();
+			// Temporary preview
+			const dialog = document.getElementById("manage-skills-dialog");
+			if (dialog && !dialog.open) dialog.showModal();
+			return;
+		}
+		closeAllActionMenus();
+	});
+	document.addEventListener("keydown", (event) => {
+		if (event.key === "Escape") {
+			closeAllActionMenus();
+		}
+	});
+}
+
+// action menu close helper function
+function closeAllActionMenus() {
+	document.querySelectorAll(".action-menu").forEach((menu) => {
+		menu.hidden = true;
+	});
+	document.querySelectorAll(".action-menu-button").forEach((button) => {
+		button.setAttribute("aria-expanded", "false");
+	});
+}
+
+// setup profile dialog helper funtion
+function setupProfileDialog() {
+	const dialog = document.querySelector("#profile-dialog");
+	const form = document.querySelector("#profile-form");
+	const closeButtons = document.querySelectorAll(".close-profile-dialog");
+	if (!dialog || !form) return;
+	closeButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			dialog.close();
+		});
+	});
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const usernameInput = form.querySelector("#profile-username");
+		const passwordInput = form.querySelector("#profile-password");
+		const confirmPasswordInput = form.querySelector("#profile-confirm-password");
+		const errorMessage = form.querySelector("#profile-error");
+		const username = usernameInput.value.trim();
+		const password = passwordInput.value;
+		const confirmPassword = confirmPasswordInput.value;
+		errorMessage.hidden = true;
+		errorMessage.textContent = "";
+		if (!username) {
+			errorMessage.textContent = "Username is required.";
+			errorMessage.hidden = false;
+			usernameInput.focus();
+			return;
+		}
+		if (password !== confirmPassword) {
+			errorMessage.textContent = "Passwords do not match.";
+			errorMessage.hidden = false;
+			confirmPasswordInput.focus();
+			return;
+		}
+		// Temporary preview
+		console.log("Save profile:", {
+			username,
+			changePassword: password.length > 0
+		});
+		// Later:
+		// await updateProfile({
+		//     username,
+		//     password: password || undefined
+		// });
+		dialog.close();
+	});
+}
+
+// edit application dialog helper function
+function setupEditApplicationDialog() {
+	const dialog = document.getElementById("edit-application-dialog");
+	const closeButton = document.getElementById("close-edit-application");
+	const cancelButton = document.getElementById("cancel-edit-application");
+	const form = document.getElementById("edit-application-form");
+	if (!dialog) return;
+	closeButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	cancelButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+		// Temporary preview
+		console.log("Save edited application");
+		// Later:
+		// PUT /api/jobs/:id
+		dialog.close();
+	});
+}
+
+// edit contact dialog helper function
+function setupEditContactDialog() {
+	const dialog = document.getElementById("edit-contact-dialog");
+	const closeButton = document.getElementById("close-edit-contact");
+	const cancelButton = document.getElementById("cancel-edit-contact");
+	const form = document.getElementById("edit-contact-form");
+	if (!dialog) return;
+	closeButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	cancelButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+		// Temporary preview
+		console.log("Save edited contact");
+		// Later:
+		// PUT /api/contacts/:id
+		dialog.close();
+	});
+}
+
+// delete confirmation dialog helper function
+function setupDeleteConfirmDialog() {
+	const dialog = document.getElementById("delete-confirm-dialog");
+	const message = document.getElementById("delete-confirm-message");
+	const closeButton = document.getElementById("close-delete-confirm");
+	const cancelButton = document.getElementById("cancel-delete-confirm");
+	const form = document.getElementById("delete-confirm-form");
+	if (!dialog) return;
+	closeButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	cancelButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+		// Temporary preview
+		console.log(
+			"Confirm delete:",
+			dialog.dataset.deleteType,
+			dialog.dataset.deleteId
+		);
+		// Later:
+		// DELETE /api/jobs/:id
+		// DELETE /api/contacts/:id
+		// DELETE /api/skills/:id
+		dialog.close();
+	});
+}
+
+// manage skills dialog helper function
+function setupManageSkillsDialog() {
+	const dialog = document.getElementById("manage-skills-dialog");
+	const closeButton = document.getElementById("close-manage-skills");
+	if (!dialog) return;
+	closeButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+}
+
+// edit skill dialog helper function
+function setupEditSkillDialog() {
+	const dialog = document.getElementById("edit-skill-dialog");
+	const closeButton = document.getElementById("close-edit-skill");
+	const cancelButton = document.getElementById("cancel-edit-skill");
+	const form = document.getElementById("edit-skill-form");
+	if (!dialog) return;
+	closeButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	cancelButton?.addEventListener("click", () => {
+		dialog.close();
+	});
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+		// Temporary preview
+		console.log("Save edited skill");
+		// Later:
+		// PUT /api/skills/:id
+		dialog.close();
+	});
+}
+
+// manage skill action button helper function
+function setupManageSkillActions() {
+	const editButtons = document.querySelectorAll(".edit-skill");
+	const deleteButtons = document.querySelectorAll(".delete-skill");
+	editButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			// Temporary preview
+			const row = button.closest("[data-skill-id]");
+			const skillId = row?.dataset.skillId;
+			console.log("Edit skill:", skillId);
+			const dialog = document.getElementById("edit-skill-dialog");
+			if (dialog && !dialog.open) {
+				dialog.dataset.skillId = skillId;
+				dialog.showModal();
+			}
+		});
+	});
+	deleteButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			// Temporary preview
+			const row = button.closest("[data-skill-id]");
+			const skillId = row?.dataset.skillId;
+			console.log("Delete skill:", skillId);
+			const dialog = document.getElementById("delete-confirm-dialog");
+			if (dialog && !dialog.open) {
+				dialog.dataset.skillId = skillId;
+				dialog.showModal();
+			}
+		});
+	});
 }

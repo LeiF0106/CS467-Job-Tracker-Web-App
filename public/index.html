@@ -7,144 +7,447 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <!-- Topbar -->
-    <header class="topbar">
-        <div class="topbar-left">
-            <div class="logo">
-                <h2>Job Tracker</h2>
+
+    <!-- Login View -->
+    <section id="view-login" class="view auth-view" hidden>
+        <div class="auth-container">
+            <div class="auth-title">
+                <h1>Job Tracker</h1>
             </div>
-            <input type="search" placeholder="Search applications, companies, skills...">
-        </div>
-        <div class="topbar-right">
-            <button class="circle-button">AS</button>
-        </div>
-    </header>
-    <div class="container">
-        <!-- Sidebar -->
-        <aside class="sidebar">
-            <div class="sidebar-title">
-                <p>MENU</p>
+            <div class="auth-card">
+                <div class="auth-card-header">
+                    <h2>Welcome back</h2>
+                    <p>Sign in to your account to continue.</p>
+                </div>
+                <form id="login-form" class="auth-form">
+                    <div class="auth-form-group">
+                        <label for="login-username">Username</label>
+                        <input
+                            type="text"
+                            id="login-username"
+                            name="username"
+                            placeholder="Your username"
+                            autocomplete="username"
+                            required
+                        >
+                    </div>
+                    <div class="auth-form-group">
+                        <label for="login-password">Password</label>
+                        <div class="password-field">
+                            <input
+                                type="password"
+                                id="login-password"
+                                name="password"
+                                placeholder="••••••••"
+                                autocomplete="current-password"
+                                required
+                            >
+                            <button
+                                type="button"
+                                id="toggle-password-button"
+                                class="password-toggle-button"
+                                aria-label="Show password"
+                                aria-pressed="false"
+                            >
+                                <span class="password-eye-icon" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <p
+                        id="login-error"
+                        class="auth-error-message"
+                        role="alert"
+                        hidden
+                    ></p>
+                    <button type="submit" class="auth-submit-button">Sign in</button>
+                </form>
+                <div class="auth-divider"></div>
+                <div class="auth-bottom-panel">
+                    <span>Don't have an account?</span>
+                    <a href="#/register" class="auth-toggle-button">
+                        Register
+                    </a>
+                </div>
             </div>
-            <nav>
-                <a href="#/dashboard" class="active">Dashboard</a>
-                <a href="#/applications">My Applications</a>
-                <a href="#/skills">Skills Matrix</a>
-                <a href="#/contacts">Networking Contacts</a>
-            </nav>
-        </aside>
-        <!-- Main Content -->
-        <main class="main-content">
+        </div>
+    </section>
 
-            <!-- Dashboard View -->
-            <section id="view-dashboard" class="content view">
-                <div class="content-header">
-                    <div class="content-header-text">
-                        <h1>Dashboard</h1>
-                        <p>Track and manage your job applications.</p>
+    <!-- Register View -->
+    <section id="view-register" class="view auth-view" hidden>
+        <div class="auth-container">
+            <div class="auth-title">
+                <h1>Job Tracker</h1>
+            </div>
+            <div class="auth-card">
+                <div class="auth-card-header">
+                    <h2>Create account</h2>
+                    <p>Start tracking your job applications.</p>
+                </div>
+                <form id="register-form" class="auth-form">
+                    <div class="auth-form-group">
+                        <label for="register-username">Username</label>
+                        <input
+                            type="text"
+                            id="register-username"
+                            name="username"
+                            placeholder="Choose a username"
+                            autocomplete="username"
+                            required
+                        >
                     </div>
-                    <button class="content-header-button">
-                        <span>+</span>
-                        <span>Add New Application</span>
+                    <div class="auth-form-group">
+                        <label for="register-password">Password</label>
+                        <div class="password-field">
+                            <input
+                                type="password"
+                                id="register-password"
+                                name="password"
+                                placeholder="••••••••"
+                                autocomplete="new-password"
+                                required
+                            >
+                            <button
+                                type="button"
+                                id="toggle-register-password-button"
+                                class="password-toggle-button"
+                                aria-label="Show password"
+                                aria-pressed="false"
+                            >
+                                <span class="password-eye-icon" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="auth-form-group">
+                        <label for="register-confirm-password">Confirm Password</label>
+                        <div class="password-field">
+                            <input
+                                type="password"
+                                id="register-confirm-password"
+                                name="confirmPassword"
+                                placeholder="••••••••"
+                                autocomplete="new-password"
+                                required
+                            >
+                            <button
+                                type="button"
+                                id="toggle-register-confirm-password-button"
+                                class="password-toggle-button"
+                                aria-label="Show password"
+                                aria-pressed="false"
+                            >
+                                <span class="password-eye-icon" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <p
+                        id="register-error"
+                        class="auth-error-message"
+                        role="alert"
+                        hidden
+                    ></p>
+                    <button type="submit" class="auth-submit-button">Create Account</button>
+                </form>
+                <div class="auth-divider"></div>
+                <div class="auth-bottom-panel">
+                    <span>Already have an account?</span>
+                    <a href="#/login" class="auth-toggle-button">
+                        Sign in
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Application Main Layout -->
+    <div id="app-shell">
+        <!-- Topbar -->
+        <header class="topbar">
+            <div class="topbar-left">
+                <div class="logo">
+                    <h2>Job Tracker</h2>
+                </div>
+                <input type="search" placeholder="Search applications, companies, skills...">
+            </div>
+            <div class="topbar-right">
+                <div class="action-menu-container user-menu-container">
+                    <button
+                        type="button"
+                        class="circle-button action-menu-button user-menu-button"
+                        aria-label="Open user menu"
+                        aria-expanded="false"
+                    >
+                    <!-- Backend will populate avator -->
+                    <span class="user-avator">AS</span>
+                    <span class="user-menu-caret" aria-hidden="true"></span>
                     </button>
-                </div>
-                <!-- Summary Cards -->
-                <div class="summary-cards">
-                    <div class="summary-card">
-                        <p>Total Applications</p>
-                        <h2 id="total-count">0</h2>
-                    </div>
-                    <div class="summary-card">
-                        <p>Interviewing</p>
-                        <h2 id="interview-count">0</h2>
-                    </div>
-                    <div class="summary-card">
-                        <p>Offers</p>
-                        <h2 id="offer-count">0</h2>
-                    </div>
-                    <div class="summary-card">
-                        <p>Applied</p>
-                        <h2 id="applied-count">0</h2>
-                    </div>
-                </div>
-                <!-- Dashboard Table -->
-                <div class="card dashboard-card">
-                    <h2>Recent Applications</h2>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>COMPANY</th>
-                                <th>ROLE</th>
-                                <th>DATE APPLIED</th>
-                                <th>STATUS</th>
-                                <th>REQUIRED SKILLS</th>
-                            </tr>
-                        </thead>
-                        <tbody id="dashboard-application-table">
-                        <!-- Backend will populate rows -->
-                        </tbody>
-                    </table>
-                </div>
-            </section>
+                    <div class="action-menu user-menu" role="menu" hidden>
+                        <div class="user-menu-header">
+                            <!-- Backend will populate this header -->
+                            <strong class="user-menu-username">alexsmith</strong>
+                            <span class="user-menu-meta">Joined Jan 2026</span>
+                        </div>
+                        <div class="user-menu-actions">
+                            <button
+                                type="button"
+                                class="action-menu-item open-profile"
+                                role="menuitem"
+                            >
+                                Profile
+                            </button>
 
-            <!-- My Application View -->
-            <section id="view-applications" class="content view" hidden>
-                <div class="content-header">
-                    <div class="content-header-text">
-                        <h1>My Applications</h1>
-                        <p>All your job applications in one place.</p>
+                            <button
+                                type="button"
+                                class="action-menu-item action-menu-delete sign-out"
+                                role="menuitem"
+                            >
+                                Sign out
+                            </button>
+                        </div>
                     </div>
-                    <button class="content-header-button">
-                        <span>+</span>
-                        <span>Add New Application</span>
-                    </button>
                 </div>
-                <!-- Filter Bar -->
-                <div class="filter-bar">
-                    <button class="active" data-filter="all">All</button>
-                    <button data-filter="wishlist">Wishlist</button>
-                    <button data-filter="applied">Applied</button>
-                    <button data-filter="interviewing">Interviewing</button>
-                    <button data-filter="offer">Offer</button>
-                    <button data-filter="rejected">Rejected</button>
+            </div>
+        </header>
+        <div class="container">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-title">
+                    <p>MENU</p>
                 </div>
-                <!-- Application Table -->
-                <div class="card application-card">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>COMPANY</th>
-                                <th>ROLE</th>
-                                <th>DATE APPLIED</th>
-                                <th>STATUS</th>
-                                <th>REQUIRED SKILLS</th>
-                            </tr>
-                        </thead>
-                        <tbody id="application-table">
-                        <!-- Backend will populate rows -->
-                        <td>Replace this with backend connection</td>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
+                <nav>
+                    <a href="#/dashboard" class="active">Dashboard</a>
+                    <a href="#/applications">My Applications</a>
+                    <a href="#/skills">Skills Matrix</a>
+                    <a href="#/contacts">Networking Contacts</a>
+                </nav>
+            </aside>
+            <!-- Main Content -->
+            <main class="main-content">
 
-            <!-- Skill Matrix View -->
-            <section id="view-skills" class="content view" hidden>
-                <div class="content-header">
-                    <div class="content-header-text">
-                        <h1>Skills Matrix</h1>
-                        <p>Your proficiency levels and demand across applications.</p>
+                <!-- Dashboard View -->
+                <section id="view-dashboard" class="content view">
+                    <div class="content-header">
+                        <div class="content-header-text">
+                            <h1>Dashboard</h1>
+                            <p>Track and manage your job applications.</p>
+                        </div>
+                        <button class="content-header-button open-add-application">
+                            <span>+</span>
+                            <span>Add New Application</span>
+                        </button>
                     </div>
-                </div>
-                <!-- Skills Matrix -->
-                <div class="skills-grid">
-                    <!-- Skill Proficiency -->
-                    <div class="card skills-card">
-                        <h2>Skill Proficiency</h2>
-                        <div id="skill-proficiency-list" class="skills-card-content">
-                            <!-- Backend will populate items -->
+                    <!-- Summary Cards -->
+                    <div class="summary-cards">
+                        <div class="summary-card">
+                            <p>Total Applications</p>
+                            <h2 id="total-count">0</h2>
+                        </div>
+                        <div class="summary-card">
+                            <p>Interviewing</p>
+                            <h2 id="interview-count">0</h2>
+                        </div>
+                        <div class="summary-card">
+                            <p>Offers</p>
+                            <h2 id="offer-count">0</h2>
+                        </div>
+                        <div class="summary-card">
+                            <p>Applied</p>
+                            <h2 id="applied-count">0</h2>
+                        </div>
+                    </div>
+                    <!-- Dashboard Table -->
+                    <div class="card dashboard-card">
+                        <h2>Recent Applications</h2>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>COMPANY</th>
+                                    <th>ROLE</th>
+                                    <th>DATE APPLIED</th>
+                                    <th>STATUS</th>
+                                    <th>REQUIRED SKILLS</th>
+                                    <th class="actions-column">
+                                        <span class="visually-hidden"></span>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashboard-application-table">
+                            <!-- Backend will populate rows -->
                             <!-- Use following as template -->
-                            <div class="skill-category">
-                                <p class="skill-category-title">LANGUAGE</p>
+                                <tr data-application-id="1">
+                                    <td>Northwind Tech</td>
+                                    <td>Software Engineer Intern</td>
+                                    <td>Jun 18, 2026</td>
+                                    <td>Interviewing</td>
+                                    <td>Python, Docker, AWS</td>
+                                    <td class="application-actions">
+                                        <div class="action-menu-container">
+                                            <button
+                                                type="button"
+                                                class="action-menu-button"
+                                                aria-label="Open application actions"
+                                                aria-expanded="false"
+                                                aria-haspopup="menu"
+                                            >
+                                                <span class="action-menu-icon" aria-hidden="true">
+                                                    <span></span>
+                                                    <span></span>
+                                                    <span></span>
+                                                </span>
+                                            </button>
+                                            <div class="action-menu" role="menu" hidden>
+                                                <button
+                                                    type="button"
+                                                    class="action-menu-item edit-application"
+                                                    role="menuitem"
+                                                >
+                                                    <span>Edit</span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="action-menu-item action-menu-delete delete-application"
+                                                    role="menuitem"
+                                                >
+                                                    <span>Delete</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- My Application View -->
+                <section id="view-applications" class="content view" hidden>
+                    <div class="content-header">
+                        <div class="content-header-text">
+                            <h1>My Applications</h1>
+                            <p>All your job applications in one place.</p>
+                        </div>
+                        <button class="content-header-button open-add-application">
+                            <span>+</span>
+                            <span>Add New Application</span>
+                        </button>
+                    </div>
+                    <!-- Filter Bar -->
+                    <div class="filter-bar">
+                        <button class="active" data-filter="all">All</button>
+                        <button data-filter="wishlist">Wishlist</button>
+                        <button data-filter="applied">Applied</button>
+                        <button data-filter="interviewing">Interviewing</button>
+                        <button data-filter="offer">Offer</button>
+                        <button data-filter="rejected">Rejected</button>
+                    </div>
+                    <!-- Application Table -->
+                    <div class="card application-card">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>COMPANY</th>
+                                    <th>ROLE</th>
+                                    <th>DATE APPLIED</th>
+                                    <th>STATUS</th>
+                                    <th>REQUIRED SKILLS</th>
+                                    <th class="actions-column">
+                                        <span class="visually-hidden"></span>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody id="application-table">
+                            <!-- Backend will populate rows -->
+                            <!-- Use following as template -->
+                                <tr data-application-id="1">
+                                    <td>Northwind Tech</td>
+                                    <td>Software Engineer Intern</td>
+                                    <td>Jun 18, 2026</td>
+                                    <td>Interviewing</td>
+                                    <td>Python, Docker, AWS</td>
+                                    <td class="application-actions">
+                                        <div class="action-menu-container">
+                                            <button
+                                                type="button"
+                                                class="action-menu-button"
+                                                aria-label="Open application actions"
+                                                aria-expanded="false"
+                                                aria-haspopup="menu"
+                                            >
+                                                <span class="action-menu-icon" aria-hidden="true">
+                                                    <span></span>
+                                                    <span></span>
+                                                    <span></span>
+                                                </span>
+                                            </button>
+                                            <div class="action-menu" role="menu" hidden>
+                                                <button
+                                                    type="button"
+                                                    class="action-menu-item edit-application"
+                                                    role="menuitem"
+                                                >
+                                                    <span>Edit</span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="action-menu-item action-menu-delete delete-application"
+                                                    role="menuitem"
+                                                >
+                                                    <span>Delete</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Skill Matrix View -->
+                <section id="view-skills" class="content view" hidden>
+                    <div class="content-header">
+                        <div class="content-header-text">
+                            <h1>Skills Matrix</h1>
+                            <p>Your proficiency levels and demand across applications.</p>
+                        </div>
+                        <button class="content-header-button open-add-skill">
+                            <span>+</span>
+                            <span>Add Skill</span>
+                        </button>
+                    </div>
+                    <!-- Skills Matrix -->
+                    <div class="skills-grid">
+                        <!-- Skill Proficiency -->
+                        <div class="card skills-card">
+                            <div class="skills-card-header">
+                                <h2>Skill Proficiency</h2>
+                                <div class="action-menu-container">
+                                    <button
+                                        type="button"
+                                        class="action-menu-button"
+                                        aria-label="Open skill actions"
+                                        aria-expanded="false"
+                                        aria-haspopup="menu"
+                                    >
+                                        <span class="action-menu-icon" aria-hidden="true">
+                                            <span></span>
+                                            <span></span>
+                                            <span></span>
+                                        </span>
+                                    </button>
+                                    <div class="action-menu" role="menu" hidden>
+                                        <button
+                                            type="button"
+                                            class="action-menu-item manage-skills"
+                                            role="menuitem"
+                                        >
+                                            <span>Manage Skills</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="skill-proficiency-list" class="skills-card-content">
+                                <!-- Backend will populate items -->
+                                <!-- Use following as template -->
                                 <div class="skill-item">
                                     <div class="skill-label">
                                         <span class="skill-name">Python</span>
@@ -154,64 +457,1122 @@
                                         <div class="percentage" style="width: 85%"></div>
                                     </div>
                                 </div>
-                            </div>
-                        </div>
-                    </div>
-                    <!-- Demand in Your Applications -->
-                    <div class="card skills-card">
-                        <h2>Demand in Your Application</h2>
-                        <div id="skill-demand-list" class="skills-card-content">
-                            <!-- Backend will populate items -->
-                            <!-- Use following as template -->
-                            <div class="demand-item">
-                                <span class="demand-skill">Python</span>
-                                <div class="percentage-bar">
-                                    <div class="percentage demand-percentage" style="width: 67%"></div>
+                                <div class="skill-item">
+                                    <div class="skill-label">
+                                        <span class="skill-name">JavaScript</span>
+                                        <span>78%</span>
+                                    </div>
+                                    <div class="percentage-bar">
+                                        <div class="percentage" style="width: 78%"></div>
+                                    </div>
                                 </div>
-                                <span class="demand-count">2 apps</span>
+                                <div class="skill-item">
+                                    <div class="skill-label">
+                                        <span class="skill-name">SQL</span>
+                                        <span>72%</span>
+                                    </div>
+                                    <div class="percentage-bar">
+                                        <div class="percentage" style="width: 72%"></div>
+                                    </div>
+                                </div>
+                                <div class="skill-item">
+                                    <div class="skill-label">
+                                        <span class="skill-name">React</span>
+                                        <span>70%</span>
+                                    </div>
+                                    <div class="percentage-bar">
+                                        <div class="percentage" style="width: 70%"></div>
+                                    </div>
+                                </div>
+                                <div class="skill-item">
+                                    <div class="skill-label">
+                                        <span class="skill-name">CSS</span>
+                                        <span>65%</span>
+                                    </div>
+                                    <div class="percentage-bar">
+                                        <div class="percentage" style="width: 65%"></div>
+                                    </div>
+                                </div>
+                                <div class="skill-item">
+                                    <div class="skill-label">
+                                        <span class="skill-name">Docker</span>
+                                        <span>55%</span>
+                                    </div>
+                                    <div class="percentage-bar">
+                                        <div class="percentage" style="width: 55%"></div>
+                                    </div>
+                                </div>
+                                <div class="skill-item">
+                                    <div class="skill-label">
+                                        <span class="skill-name">AWS</span>
+                                        <span>45%</span>
+                                    </div>
+                                    <div class="percentage-bar">
+                                        <div class="percentage" style="width: 45%"></div>
+                                    </div>
+                                </div>
+                                <div class="skill-item">
+                                    <div class="skill-label">
+                                        <span class="skill-name">Tableau</span>
+                                        <span>60%</span>
+                                    </div>
+                                    <div class="percentage-bar">
+                                        <div class="percentage" style="width: 60%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Demand in Your Applications -->
+                        <div class="card skills-card">
+                            <h2>Demand in Your Application</h2>
+                            <div id="skill-demand-list" class="skills-card-content">
+                                <!-- Backend will populate items -->
+                                <!-- Use following as template -->
+                                <div class="demand-item">
+                                    <span class="demand-skill">Python</span>
+                                    <div class="percentage-bar">
+                                        <div class="percentage demand-percentage" style="width: 67%"></div>
+                                    </div>
+                                    <span class="demand-count">2 apps</span>
+                                </div>
+                                <div class="demand-item">
+                                    <span class="demand-skill">Docker</span>
+                                    <div class="percentage-bar">
+                                        <div class="percentage demand-percentage" style="width: 33%"></div>
+                                    </div>
+                                    <span class="demand-count">1 app</span>
+                                </div>
+                                <div class="demand-item">
+                                    <span class="demand-skill">AWS</span>
+                                    <div class="percentage-bar">
+                                        <div class="percentage demand-percentage" style="width: 33%"></div>
+                                    </div>
+                                    <span class="demand-count">1 app</span>
+                                </div>
+                                <div class="demand-item">
+                                    <span class="demand-skill">SQL</span>
+                                    <div class="percentage-bar">
+                                        <div class="percentage demand-percentage" style="width: 33%"></div>
+                                    </div>
+                                    <span class="demand-count">1 app</span>
+                                </div>
+                                <div class="demand-item">
+                                    <span class="demand-skill">Tableau</span>
+                                    <div class="percentage-bar">
+                                        <div class="percentage demand-percentage" style="width: 33%"></div>
+                                    </div>
+                                    <span class="demand-count">1 app</span>
+                                </div>
+                                <div class="demand-item">
+                                    <span class="demand-skill">JavaScript</span>
+                                    <div class="percentage-bar">
+                                        <div class="percentage demand-percentage" style="width: 33%"></div>
+                                    </div>
+                                    <span class="demand-count">1 app</span>
+                                </div>
+                                <div class="demand-item">
+                                    <span class="demand-skill">React</span>
+                                    <div class="percentage-bar">
+                                        <div class="percentage demand-percentage" style="width: 33%"></div>
+                                    </div>
+                                    <span class="demand-count">1 app</span>
+                                </div>
+                                <div class="demand-item">
+                                    <span class="demand-skill">CSS</span>
+                                    <div class="percentage-bar">
+                                        <div class="percentage demand-percentage" style="width: 33%"></div>
+                                    </div>
+                                    <span class="demand-count">1 app</span>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            </section>
+                </section>
 
-            <!-- Networking Contacts View -->
-            <section id="view-contacts" class="content view" hidden>
-                <div class="content-header">
-                    <div class="content-header-text">
-                        <h1>Networking Contacts</h1>
-                        <p>People in your professional network.</p>
+                <!-- Networking Contacts View -->
+                <section id="view-contacts" class="content view" hidden>
+                    <div class="content-header">
+                        <div class="content-header-text">
+                            <h1>Networking Contacts</h1>
+                            <p>People in your professional network.</p>
+                        </div>
+                            <button class="content-header-button open-add-contact">
+                            <span>+</span>
+                            <span>Add Contact</span>
+                        </button>
                     </div>
-                        <button class="content-header-button">
-                        <span>+</span>
-                        <span>Add Contact</span>
+                    <div id="contacts-list" class="contacts-list">
+                        <!-- Backend will populate items -->
+                        <!-- Use following as template -->
+                        <div class="card contact-card">
+                            <div class="contact-avatar">JS</div>
+                            <div class="contact-details">
+                                <div class="contact-heading">
+                                    <span class="contact-name">John Smith</span>
+                                    <span class="contact-role">
+                                        Senior Engineer · Northwind Tech
+                                    </span>
+                                </div>
+                                <div class="contact-links">
+                                    <span>john.smith@northwindtech.com</span>
+                                    <a href="#">linkedin.com/in/johnsmith</a>
+                                </div>
+                                <div class="contact-notes">
+                                    Met at campus career fair. Offered to refer.
+                                </div>
+                            </div>
+                            <div class="action-menu-container">
+                                <button
+                                    type="button"
+                                    class="action-menu-button"
+                                    aria-label="Open contact actions"
+                                    aria-expanded="false"
+                                    aria-haspopup="menu"
+                                >
+                                    <span class="action-menu-icon" aria-hidden="true">
+                                        <span></span>
+                                        <span></span>
+                                        <span></span>
+                                    </span>
+                                </button>
+                                <div class="action-menu" role="menu" hidden>
+                                    <button
+                                        type="button"
+                                        class="action-menu-item edit-contact"
+                                        role="menuitem"
+                                    >
+                                        <span>Edit</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="action-menu-item action-menu-delete delete-contact"
+                                        role="menuitem"
+                                    >
+                                        <span>Delete</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+<!-- Add Applicaiton Dialog -->
+<dialog id="add-application-dialog" class="modal-dialog">
+    <form id="add-application-form" class="modal-form">
+        <div class="modal-header">
+            <h2>New Application</h2>
+            <button
+                type="button"
+                id="close-add-application"
+                class="modal-close-button"
+                aria-label="Close new application form"
+            >
+                <span
+                    class="modal-close-icon" aria-hidden="true"></span>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-form-grid">
+                <div class="modal-form-group">
+                    <label for="application-company">Company</label>
+                    <input
+                        type="text"
+                        id="application-company"
+                        name="company"
+                        placeholder="Company name"
+                        autocomplete="organization"
+                        required
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="application-role">Role</label>
+                    <input
+                        type="text"
+                        id="application-role"
+                        name="role"
+                        placeholder="Job title"
+                        autocomplete="organization-title"
+                        required
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="application-date">Date Applied</label>
+                    <input
+                        type="date"
+                        id="application-date"
+                        name="dateApplied"
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="application-status">Status</label>
+                    <select
+                        id="application-status"
+                        name="status"
+                        required
+                    >
+                        <option value="Wishlist">Wishlist</option>
+                        <option value="Applied" selected>Applied</option>
+                        <option value="Interviewing">Interviewing</option>
+                        <option value="Offer">Offer</option>
+                        <option value="Rejected">Rejected</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-form-group skills-selector-group">
+                <div class="skills-selector-header">
+                    <label>Required Skills</label>
+                    <button
+                        type="button"
+                        class="add-skill-link open-add-skill"
+                    >
+                        <span aria-hidden="true">+</span>
+                        <span>Add new skill</span>
                     </button>
                 </div>
-                <div id="contacts-list" class="contacts-list">
-                    <!-- Backend will populate items -->
-                    <!-- Use following as template -->
-                    <div class="card contact-card">
-                        <div class="contact-avatar">JS</div>
-                        <div class="contact-details">
-                            <div class="contact-heading">
-                                <span class="contact-name">John Smith</span>
-                                <span class="contact-role">
-                                    Senior Engineer · Northwind Tech
-                                </span>
-                            </div>
-                            <div class="contact-links">
-                                <span>john.smith@northwindtech.com</span>
-                                <a href="#">linkedin.com/in/johnsmith</a>
-                            </div>
-                            <div class="contact-notes">
-                                Met at campus career fair. Offered to refer.
-                            </div>
-                        </div>
+                <div
+                    id="application-skill-options"
+                    class="skill-options"
+                    role="group"
+                    aria-label="Select required skills"
+                >
+                    <!-- Backend will populate skill buttons -->
+                    <!-- Temporary preview examples -->
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="1"
+                        aria-pressed="false"
+                    >
+                        Python
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="2"
+                        aria-pressed="false"
+                    >
+                        JavaScript
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="3"
+                        aria-pressed="false"
+                    >
+                        SQL
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="4"
+                        aria-pressed="false"
+                    >
+                        React
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="5"
+                        aria-pressed="false"
+                    >
+                        CSS
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="6"
+                        aria-pressed="false"
+                    >
+                        Docker
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="7"
+                        aria-pressed="false"
+                    >
+                        AWS
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="8"
+                        aria-pressed="false"
+                    >
+                        Tableau
+                    </button>
+                </div>
+            </div>
+            <p
+                id="add-application-error"
+                class="modal-error-message"
+                role="alert"
+                hidden
+            ></p>
+        </div>
+        <div class="modal-footer">
+            <button
+                type="button"
+                id="cancel-add-application"
+                class="modal-secondary-button"
+            >
+                Cancel
+            </button>
+            <button
+                type="submit"
+                class="modal-primary-button"
+            >
+                Add Application
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Add Skill Dialog -->
+<dialog id="add-skill-dialog" class="modal-dialog">
+    <form id="add-skill-form" class="modal-form">
+        <div class="modal-header">
+            <h2>Add New Skill</h2>
+            <button
+                type="button"
+                id="close-add-skill"
+                class="modal-close-button"
+                aria-label="Close add skill form"
+            >
+                <span class="modal-close-icon" aria-hidden="true"></span>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-form-grid">
+                <div class="modal-form-group">
+                    <label for="skill-name">Skill Name</label>
+                    <input
+                        type="text"
+                        id="skill-name"
+                        name="name"
+                        placeholder="e.g. TypeScript"
+                        autocomplete="off"
+                        required
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="skill-comfort-level">Proficiency Level</label>
+                    <div class="percentage-input-wrapper">
+                        <input
+                            type="number"
+                            id="skill-comfort-level"
+                            name="comfortLevel"
+                            value="50"
+                            min="0"
+                            max="100"
+                            step="1"
+                            required
+                        >
+                        <span>%</span>
                     </div>
                 </div>
-            </section>
-        </main>
+            </div>
+            <p
+                id="add-skill-error"
+                class="modal-error-message"
+                role="alert"
+                hidden
+            ></p>
+        </div>
+        <div class="modal-footer">
+            <button
+                type="button"
+                id="cancel-add-skill"
+                class="modal-secondary-button"
+            >
+                Cancel
+            </button>
+            <button
+                type="submit"
+                class="modal-primary-button"
+            >
+                Add Skill
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Add Contact Dialog -->
+<dialog id="add-contact-dialog" class="modal-dialog">
+    <form id="add-contact-form" class="modal-form">
+        <div class="modal-header">
+            <h2>Add Contact</h2>
+            <button
+                type="button"
+                id="close-add-contact"
+                class="modal-close-button"
+                aria-label="Close add contact form"
+            >
+                <span class="modal-close-icon" aria-hidden="true"></span>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-form-grid">
+                <div class="modal-form-group">
+                    <label for="contact-name">Name</label>
+                    <input
+                        type="text"
+                        id="contact-name"
+                        name="name"
+                        placeholder="Full name"
+                        autocomplete="name"
+                        required
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="contact-company">Company</label>
+                    <input
+                        type="text"
+                        id="contact-company"
+                        name="company"
+                        placeholder="Company name"
+                        autocomplete="organization"
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="contact-role">Role</label>
+                    <input
+                        type="text"
+                        id="contact-role"
+                        name="title"
+                        placeholder="Their role"
+                        autocomplete="organization-title"
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="contact-email">Email</label>
+                    <input
+                        type="email"
+                        id="contact-email"
+                        name="email"
+                        placeholder="email@example.com"
+                        autocomplete="email"
+                    >
+                </div>
+            </div>
+            <div class="modal-form-fields">
+                <div class="modal-form-group">
+                    <label for="contact-linkedin">LinkedIn</label>
+                    <input
+                        type="url"
+                        id="contact-linkedin"
+                        name="linkedin"
+                        placeholder="linkedin.com/in/username"
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="contact-notes">Notes</label>
+                    <textarea
+                        id="contact-notes"
+                        name="notes"
+                        placeholder="How you met, next steps..."
+                        rows="4"
+                    ></textarea>
+                </div>
+            </div>
+            <p
+                id="add-contact-error"
+                class="modal-error-message"
+                role="alert"
+                hidden
+            ></p>
+        </div>
+        <div class="modal-footer">
+            <button
+                type="button"
+                id="cancel-add-contact"
+                class="modal-secondary-button"
+            >
+                Cancel
+            </button>
+            <button
+                type="submit"
+                class="modal-primary-button"
+            >
+                Add Contact
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Profile Dialog -->
+<dialog id="profile-dialog" class="modal-dialog profile-dialog">
+    <form id="profile-form" class="modal-form" method="dialog">
+        <div class="modal-header">
+            <h2>My Profile</h2>
+            <button
+                type="button"
+                class="modal-close-button close-profile-dialog"
+                aria-label="Close profile dialog"
+            >
+                <span class="modal-close-icon" aria-hidden="true"></span>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="profile-summary">
+                <div class="circle-button profile-avatar">AS</div>
+                <div class="profile-summary-text">
+                    <!-- Backend will populate this -->
+                    <strong class="profile-summary-username">
+                        alexsmith
+                    </strong>
+                    <span class="profile-member-since">
+                        Member since January 15, 2026 at 09:00 AM
+                    </span>
+                </div>
+            </div>
+            <div class="profile-divider"></div>
+            <div class="modal-form-fields">
+                <div class="modal-form-group">
+                    <label for="profile-username">
+                        Username
+                    </label>
+                    <input
+                        id="profile-username"
+                        name="username"
+                        type="text"
+                        value="alexsmith"
+                        autocomplete="username"
+                        required
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="profile-password">
+                        New Password
+                    </label>
+                    <div class="password-field">
+                        <input
+                            id="profile-password"
+                            name="newPassword"
+                            type="password"
+                            placeholder="Enter a new password"
+                            autocomplete="new-password"
+                        >
+                        <button
+                            type="button"
+                            id="toggle-profile-password-button"
+                            class="password-toggle-button"
+                            aria-label="Show new password"
+                            aria-pressed="false"
+                        >
+                            <span
+                                class="password-eye-icon"
+                                aria-hidden="true"
+                            ></span>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-form-group">
+                    <label for="profile-confirm-password">
+                        Confirm Password
+                    </label>
+                    <div class="password-field">
+                        <input
+                            id="profile-confirm-password"
+                            name="confirmPassword"
+                            type="password"
+                            placeholder="Re-enter new password"
+                            autocomplete="new-password"
+                        >
+                        <button
+                            type="button"
+                            id="toggle-profile-confirm-password-button"
+                            class="password-toggle-button"
+                            aria-label="Show confirmed password"
+                            aria-pressed="false"
+                        >
+                            <span
+                                class="password-eye-icon"
+                                aria-hidden="true"
+                            ></span>
+                        </button>
+                    </div>
+                </div>
+                <p
+                    id="profile-error"
+                    class="form-error"
+                    role="alert"
+                    hidden
+                ></p>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button
+                type="button"
+                class="modal-secondary-button close-profile-dialog"
+            >
+                Close
+            </button>
+            <button
+                type="submit"
+                class="modal-primary-button"
+            >
+                Save Changes
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Edit Applicaiton Dialog -->
+<dialog id="edit-application-dialog" class="modal-dialog">
+    <form id="edit-application-form" class="modal-form">
+        <div class="modal-header">
+            <h2>Edit Application</h2>
+            <button
+                type="button"
+                id="close-edit-application"
+                class="modal-close-button"
+                aria-label="Close edit application form"
+            >
+                <span
+                    class="modal-close-icon" aria-hidden="true"></span>
+            </button>
+        </div>
+        <div class="modal-body">
+            <!-- Backend will populate existing data -->
+            <div class="modal-form-grid">
+                <div class="modal-form-group">
+                    <label for="edit-application-company">Company</label>
+                    <input
+                        type="text"
+                        id="edit-application-company"
+                        name="company"
+                        placeholder="Company name"
+                        autocomplete="organization"
+                        required
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="edit-application-role">Role</label>
+                    <input
+                        type="text"
+                        id="edit-application-role"
+                        name="role"
+                        placeholder="Job title"
+                        autocomplete="organization-title"
+                        required
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="edit-application-date">Date Applied</label>
+                    <input
+                        type="date"
+                        id="edit-application-date"
+                        name="dateApplied"
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="edit-application-status">Status</label>
+                    <select
+                        id="edit-application-status"
+                        name="status"
+                        required
+                    >
+                        <option value="Wishlist">Wishlist</option>
+                        <option value="Applied" selected>Applied</option>
+                        <option value="Interviewing">Interviewing</option>
+                        <option value="Offer">Offer</option>
+                        <option value="Rejected">Rejected</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-form-group skills-selector-group">
+                <div class="skills-selector-header">
+                    <label>Required Skills</label>
+                    <button
+                        type="button"
+                        class="add-skill-link open-add-skill"
+                    >
+                        <span aria-hidden="true">+</span>
+                        <span>Add new skill</span>
+                    </button>
+                </div>
+                <div
+                    id="edit-application-skill-options"
+                    class="skill-options"
+                    role="group"
+                    aria-label="Select required skills"
+                >
+                    <!-- Backend will populate skill buttons -->
+                    <!-- Temporary preview examples -->
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="1"
+                        aria-pressed="false"
+                    >
+                        Python
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="2"
+                        aria-pressed="false"
+                    >
+                        JavaScript
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="3"
+                        aria-pressed="false"
+                    >
+                        SQL
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="4"
+                        aria-pressed="false"
+                    >
+                        React
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="5"
+                        aria-pressed="false"
+                    >
+                        CSS
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="6"
+                        aria-pressed="false"
+                    >
+                        Docker
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="7"
+                        aria-pressed="false"
+                    >
+                        AWS
+                    </button>
+                    <button
+                        type="button"
+                        class="skill-option"
+                        data-skill-id="8"
+                        aria-pressed="false"
+                    >
+                        Tableau
+                    </button>
+                </div>
+            </div>
+            <p
+                id="edit-application-error"
+                class="modal-error-message"
+                role="alert"
+                hidden
+            ></p>
+        </div>
+        <div class="modal-footer">
+            <button
+                type="button"
+                id="cancel-edit-application"
+                class="modal-secondary-button"
+            >
+                Cancel
+            </button>
+            <button
+                type="submit"
+                class="modal-primary-button"
+            >
+                Save Changes
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Edit Contact Dialog -->
+<dialog id="edit-contact-dialog" class="modal-dialog">
+    <form id="edit-contact-form" class="modal-form">
+        <div class="modal-header">
+            <h2>Edit Contact</h2>
+            <button
+                type="button"
+                id="close-edit-contact"
+                class="modal-close-button"
+                aria-label="Close edit contact form"
+            >
+                <span class="modal-close-icon" aria-hidden="true"></span>
+            </button>
+        </div>
+        <div class="modal-body">
+            <!-- Backend will populate existing data -->
+            <div class="modal-form-grid">
+                <div class="modal-form-group">
+                    <label for="edit-contact-name">Name</label>
+                    <input
+                        type="text"
+                        id="edit-contact-name"
+                        name="name"
+                        placeholder="Full name"
+                        autocomplete="name"
+                        required
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="edit-contact-company">Company</label>
+                    <input
+                        type="text"
+                        id="edit-contact-company"
+                        name="company"
+                        placeholder="Company name"
+                        autocomplete="organization"
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="edit-contact-role">Role</label>
+                    <input
+                        type="text"
+                        id="edit-contact-role"
+                        name="title"
+                        placeholder="Their role"
+                        autocomplete="organization-title"
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="edit-contact-email">Email</label>
+                    <input
+                        type="email"
+                        id="edit-contact-email"
+                        name="email"
+                        placeholder="email@example.com"
+                        autocomplete="email"
+                    >
+                </div>
+            </div>
+            <div class="modal-form-fields">
+                <div class="modal-form-group">
+                    <label for="edit-contact-linkedin">LinkedIn</label>
+                    <input
+                        type="url"
+                        id="edit-contact-linkedin"
+                        name="linkedin"
+                        placeholder="linkedin.com/in/username"
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="edit-contact-notes">Notes</label>
+                    <textarea
+                        id="edit-contact-notes"
+                        name="notes"
+                        placeholder="How you met, next steps..."
+                        rows="4"
+                    ></textarea>
+                </div>
+            </div>
+            <p
+                id="edit-contact-error"
+                class="modal-error-message"
+                role="alert"
+                hidden
+            ></p>
+        </div>
+        <div class="modal-footer">
+            <button
+                type="button"
+                id="cancel-edit-contact"
+                class="modal-secondary-button"
+            >
+                Cancel
+            </button>
+            <button
+                type="submit"
+                class="modal-primary-button"
+            >
+                Save Changes
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Delete Confirmation Dialog -->
+<dialog id="delete-confirm-dialog" class="modal-dialog delete-confirm-dialog">
+    <form id="delete-confirm-form" class="modal-form">
+        <div class="modal-header">
+            <h2>Confirm Delete</h2>
+            <button
+                type="button"
+                id="close-delete-confirm"
+                class="modal-close-button"
+                aria-label="Close delete confirmation dialog"
+            >
+                <span class="modal-close-icon" aria-hidden="true"></span>
+            </button>
+        </div>
+        <div class="modal-body">
+            <p
+                id="delete-confirm-message"
+                class="delete-confirm-message"
+            >
+                <!-- Backend will populate the message -->
+                Delete *type* "*name*"?
+                This cannot be undone.
+            </p>
+        </div>
+        <div class="modal-footer">
+            <button
+                type="button"
+                id="cancel-delete-confirm"
+                class="modal-secondary-button"
+            >
+                Cancel
+            </button>
+            <button
+                type="submit"
+                class="delete-confirm-button"
+            >
+                Delete
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Manage Skills Dialog -->
+<dialog id="manage-skills-dialog" class="modal-dialog manage-skills-dialog">
+    <div class="modal-form">
+        <div class="modal-header">
+            <h2>Manage Skills</h2>
+            <button
+                type="button"
+                id="close-manage-skills"
+                class="modal-close-button"
+                aria-label="Close manage skills dialog"
+            >
+                <span class="modal-close-icon" aria-hidden="true"></span>
+            </button>
+        </div>
+        <div class="modal-body">
+            <table class="manage-skills-table">
+                <thead>
+                    <tr>
+                        <th>SKILL</th>
+                        <th>PROFICIENCY</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="manage-skills-list">
+                    <!-- Backend will populate rows -->
+                    <!-- Temporary preview -->
+                    <tr data-skill-id="1">
+                        <td class="skill-name-cell">
+                            Python
+                        </td>
+                        <td class="skill-proficiency-cell">
+                            <div class="skill-progress-wrapper">
+                                <div class="percentage-bar">
+                                    <div
+                                        class="percentage"
+                                        style="width: 85%"
+                                    ></div>
+                                </div>
+                                <span>85%</span>
+                            </div>
+                        </td>
+                        <td class="skill-actions-cell">
+                            <button
+                                type="button"
+                                class="skill-edit-button edit-skill"
+                                aria-label="Edit Python"
+                            >
+                                Edit
+                            </button>
+                            <button
+                                type="button"
+                                class="skill-delete-button delete-skill"
+                                aria-label="Delete Python"
+                            >
+                                Delete
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
+</dialog>
+
+<!-- Edit Skill Dialog -->
+<dialog id="edit-skill-dialog" class="modal-dialog">
+    <form id="edit-skill-form" class="modal-form">
+        <div class="modal-header">
+            <h2>Edit Skill</h2>
+            <button
+                type="button"
+                id="close-edit-skill"
+                class="modal-close-button"
+                aria-label="Close edit skill form"
+            >
+                <span class="modal-close-icon" aria-hidden="true"></span>
+            </button>
+        </div>
+        <div class="modal-body">
+            <!-- Backend will populate existing data -->
+            <div class="modal-form-grid">
+                <div class="modal-form-group">
+                    <label for="edit-skill-name">Skill Name</label>
+                    <input
+                        type="text"
+                        id="edit-skill-name"
+                        name="name"
+                        placeholder="e.g. TypeScript"
+                        autocomplete="off"
+                        required
+                    >
+                </div>
+                <div class="modal-form-group">
+                    <label for="edit-skill-comfort-level">Proficiency Level</label>
+                    <div class="percentage-input-wrapper">
+                        <input
+                            type="number"
+                            id="edit-skill-comfort-level"
+                            name="comfortLevel"
+                            value="50"
+                            min="0"
+                            max="100"
+                            step="1"
+                            required
+                        >
+                        <span>%</span>
+                    </div>
+                </div>
+            </div>
+            <p
+                id="edit-skill-error"
+                class="modal-error-message"
+                role="alert"
+                hidden
+            ></p>
+        </div>
+        <div class="modal-footer">
+            <button
+                type="button"
+                id="cancel-edit-skill"
+                class="modal-secondary-button"
+            >
+                Cancel
+            </button>
+            <button
+                type="submit"
+                class="modal-primary-button"
+            >
+                Save Changes
+            </button>
+        </div>
+    </form>
+</dialog>
 
 <script src="app.js"></script>
 
