@@ -25,7 +25,10 @@ async function api(path, options = {}) {
 		}
 		throw new Error(errorMessage);
 	}
-	return res.status === 204 ? null : res.json();
+	if (res.status === 204) return null;
+	const contentType = res.headers.get("content-type") || "";
+	if (contentType.includes("application/json")) return res.json();
+	return res.text();
 }
 
 // hash routing (#/dashboard) so refresh and back/forward work with no server config
@@ -104,40 +107,19 @@ window.addEventListener("hashchange", renderRoute);
 
 document.addEventListener("DOMContentLoaded", () => {
 	renderRoute();
-	setupPasswordToggle(
-		"toggle-password-button",
-		"login-password"
-	);
-	setupPasswordToggle(
-		"toggle-register-password-button",
-		"register-password"
-	);
-	setupPasswordToggle(
-		"toggle-register-confirm-password-button",
-		"register-confirm-password"
-	);
-	setupPasswordToggle(
-		"toggle-profile-password-button",
-		"profile-password"
-	);
-	setupPasswordToggle(
-		"toggle-profile-confirm-password-button",
-		"profile-confirm-password"
-	);
 	setupLoginForm();
 	setupRegisterForm();
 	setupLogout();
-	setupAddApplicationDialog();
-	setupAddSkillDialog();
-	setupAddContactDialog();
 	setupActionMenus();
 	setupProfileDialog();
+	setupAddApplicationDialog();
 	setupEditApplicationDialog();
-	setupEditContactDialog();
-	setupDeleteConfirmDialog();
+	setupAddSkillDialog();
 	setupManageSkillsDialog();
 	setupEditSkillDialog();
-	setupManageSkillActions();
+	setupAddContactDialog();
+	setupEditContactDialog();
+	setupDeleteConfirmDialog();
 });
 
 // textContent (not innerHTML) so user-entered data can't inject markup
@@ -147,10 +129,10 @@ function el(tag, text) {
 	return node;
 }
 
-async function loadDashboard() {
-	const tbody = document.getElementById("dashboard-application-table");
+async function loadApplicationTable(tableBodyId) {
+	const tbody = document.getElementById(tableBodyId);
+	if (!tbody) return;
 	tbody.replaceChildren();
-
 	try {
 		const jobs = await api("/api/jobs");
 		if (jobs.length === 0) {
@@ -171,39 +153,12 @@ async function loadDashboard() {
 			// Action menu column
 			const actionCell = document.createElement("td");
 			actionCell.className = "application-actions";
-			const menuContainer = document.createElement("div");
-			menuContainer.className = "action-menu-container";
-			const menuButton = document.createElement("button");
-			menuButton.type = "button";
-			menuButton.className = "action-menu-button";
-			menuButton.setAttribute("aria-label", "Open application actions");
-			menuButton.setAttribute("aria-expanded", "false");
-			menuButton.setAttribute("aria-haspopup", "menu");
-			const menuIcon = document.createElement("span");
-			menuIcon.className = "action-menu-icon";
-			menuIcon.setAttribute("aria-hidden", "true");
-			for (let i = 0; i < 3; i++) {
-				menuIcon.append(document.createElement("span"));
-			}
-			menuButton.append(menuIcon);
-			const menu = document.createElement("div");
-			menu.className = "action-menu";
-			menu.setAttribute("role", "menu");
-			menu.hidden = true;
-			const editButton = document.createElement("button");
-			editButton.type = "button";
-			editButton.className = "action-menu-item edit-application";
-			editButton.setAttribute("role", "menuitem");
-			editButton.append(el("span", "Edit"));
-			const deleteButton = document.createElement("button");
-			deleteButton.type = "button";
-			deleteButton.className =
-				"action-menu-item action-menu-delete delete-application";
-			deleteButton.setAttribute("role", "menuitem");
-			deleteButton.append(el("span", "Delete"));
-			menu.append(editButton, deleteButton);
-			menuContainer.append(menuButton, menu);
-			actionCell.append(menuContainer);
+			const actionMenu = createActionMenu({
+				ariaLabel: "Open application actions",
+				editClass: "edit-application",
+				deleteClass: "delete-application"
+			});
+			actionCell.append(actionMenu);
 			row.append(actionCell);
 			tbody.append(row);
 		}
@@ -212,69 +167,48 @@ async function loadDashboard() {
 	}
 }
 
-async function loadApplications() {
-	const tbody = document.getElementById("application-table");
-	tbody.replaceChildren();
-
-	try {
-		const jobs = await api("/api/jobs");
-		if (jobs.length === 0) {
-			tbody.append(fullWidthRow("No applications yet — add your first one!"));
-			return;
-		}
-		for (const job of jobs) {
-			const row = el("tr");
-			row.dataset.applicationId = job.id;
-			row.dataset.applicationCompany = job.company;
-			row.append(
-				el("td", job.company),
-				el("td", job.role),
-				el("td", job.date_applied || "—"),
-				el("td", job.status),
-				el("td", formatSkills(job.skills))
-			);
-			// Action menu column
-			const actionCell = document.createElement("td");
-			actionCell.className = "application-actions";
-			const menuContainer = document.createElement("div");
-			menuContainer.className = "action-menu-container";
-			const menuButton = document.createElement("button");
-			menuButton.type = "button";
-			menuButton.className = "action-menu-button";
-			menuButton.setAttribute("aria-label", "Open application actions");
-			menuButton.setAttribute("aria-expanded", "false");
-			menuButton.setAttribute("aria-haspopup", "menu");
-			const menuIcon = document.createElement("span");
-			menuIcon.className = "action-menu-icon";
-			menuIcon.setAttribute("aria-hidden", "true");
-			for (let i = 0; i < 3; i++) {
-				menuIcon.append(document.createElement("span"));
-			}
-			menuButton.append(menuIcon);
-			const menu = document.createElement("div");
-			menu.className = "action-menu";
-			menu.setAttribute("role", "menu");
-			menu.hidden = true;
-			const editButton = document.createElement("button");
-			editButton.type = "button";
-			editButton.className = "action-menu-item edit-application";
-			editButton.setAttribute("role", "menuitem");
-			editButton.append(el("span", "Edit"));
-			const deleteButton = document.createElement("button");
-			deleteButton.type = "button";
-			deleteButton.className =
-				"action-menu-item action-menu-delete delete-application";
-			deleteButton.setAttribute("role", "menuitem");
-			deleteButton.append(el("span", "Delete"));
-			menu.append(editButton, deleteButton);
-			menuContainer.append(menuButton, menu);
-			actionCell.append(menuContainer);
-			row.append(actionCell);
-			tbody.append(row);
-		}
-	} catch (err) {
-		tbody.append(fullWidthRow(`Could not load applications: ${err.message}`));
+function createActionMenu({ ariaLabel, editClass, deleteClass }) {
+	const menuContainer = document.createElement("div");
+	menuContainer.className = "action-menu-container";
+	const menuButton = document.createElement("button");
+	menuButton.type = "button";
+	menuButton.className = "action-menu-button";
+	menuButton.setAttribute("aria-label", ariaLabel);
+	menuButton.setAttribute("aria-expanded", "false");
+	menuButton.setAttribute("aria-haspopup", "menu");
+	const menuIcon = document.createElement("span");
+	menuIcon.className = "action-menu-icon";
+	menuIcon.setAttribute("aria-hidden", "true");
+	for (let i = 0; i < 3; i++) {
+		menuIcon.append(document.createElement("span"));
 	}
+	menuButton.append(menuIcon);
+	const menu = document.createElement("div");
+	menu.className = "action-menu";
+	menu.setAttribute("role", "menu");
+	menu.hidden = true;
+	const editButton = document.createElement("button");
+	editButton.type = "button";
+	editButton.className = `action-menu-item ${editClass}`;
+	editButton.setAttribute("role", "menuitem");
+	editButton.append(el("span", "Edit"));
+	const deleteButton = document.createElement("button");
+	deleteButton.type = "button";
+	deleteButton.className =
+		`action-menu-item action-menu-delete ${deleteClass}`;
+	deleteButton.setAttribute("role", "menuitem");
+	deleteButton.append(el("span", "Delete"));
+	menu.append(editButton, deleteButton);
+	menuContainer.append(menuButton, menu);
+	return menuContainer;
+}
+
+async function loadDashboard() {
+	await loadApplicationTable("dashboard-application-table");
+}
+
+async function loadApplications() {
+	await loadApplicationTable("application-table");
 }
 
 async function loadSkills() {
@@ -459,8 +393,9 @@ function createContactCard(contact) {
 	}
 	if (contact.linkedin) {
 		const linkedin = document.createElement("a");
-		linkedin.href = contact.linkedin;
+		linkedin.href = normalizeExternalUrl(contact.linkedin);
 		linkedin.textContent = contact.linkedin;
+		linkedin.rel = "noopener noreferrer";
 		linkedin.target = "_blank";
 		links.append(linkedin);
 	}
@@ -468,41 +403,18 @@ function createContactCard(contact) {
 	notes.className = "contact-notes";
 	notes.textContent = contact.notes || "";
 	details.append(heading, links, notes);
-	const actionMenu = document.createElement("div");
-	actionMenu.className = "action-menu-container";
-	const button = document.createElement("button");
-	button.type = "button";
-	button.className = "action-menu-button";
-	button.setAttribute("aria-label", "Open contact actions");
-	button.setAttribute("aria-expanded", "false");
-	button.setAttribute("aria-haspopup", "menu");
-	const icon = document.createElement("span");
-	icon.className = "action-menu-icon";
-	icon.setAttribute("aria-hidden", "true");
-	for (let i = 0; i < 3; i++) {
-		icon.append(
-			document.createElement("span")
-		);
-	}
-	button.append(icon);
-	const menu = document.createElement("div");
-	menu.className = "action-menu";
-	menu.hidden = true;
-	menu.setAttribute("role", "menu");
-	const edit = document.createElement("button");
-	edit.type = "button";
-	edit.className = "action-menu-item edit-contact";
-	edit.setAttribute("role", "menuitem");
-	edit.append(el("span", "Edit"));
-	const del = document.createElement("button");
-	del.type = "button";
-	del.className = "action-menu-item action-menu-delete delete-contact";
-	del.setAttribute("role", "menuitem");
-	del.append(el("span", "Delete"));
-	menu.append(edit, del);
-	actionMenu.append(button, menu);
+	const actionMenu = createActionMenu({
+		ariaLabel: "Open contact actions",
+		editClass: "edit-contact",
+		deleteClass: "delete-contact"
+	})
 	card.append(avatar, details, actionMenu);
 	return card;
+}
+
+function normalizeExternalUrl(url) {
+	if (!url) return "";
+	return /^https?:\/\//i.test(url) ? url : `https://${url}`;
 }
 
 async function loadEditApplicationForm(applicationId) {
@@ -564,7 +476,7 @@ function getInitials(name) {
 function fullWidthRow(message) {
 	const row = el("tr");
 	const cell = el("td", message);
-	cell.colSpan = 5;
+	cell.colSpan = 6;
 	row.append(cell);
 	return row;
 }
@@ -599,6 +511,10 @@ function setupLoginForm() {
 	const form = document.getElementById("login-form");
 	const errorMessage = document.getElementById("login-error");
 	if (!form || !errorMessage) return;
+	setupPasswordToggle(
+		"toggle-password-button",
+		"login-password"
+	);
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
 		const formData = new FormData(form);
@@ -625,6 +541,14 @@ function setupRegisterForm() {
 	const form = document.getElementById("register-form");
 	const errorMessage = document.getElementById("register-error");
 	if (!form || !errorMessage) return;
+	setupPasswordToggle(
+		"toggle-register-password-button",
+		"register-password"
+	);
+	setupPasswordToggle(
+		"toggle-register-confirm-password-button",
+		"register-confirm-password"
+	);
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
 		const formData = new FormData(form);
@@ -1022,12 +946,58 @@ function closeAllActionMenus() {
 	});
 }
 
-// setup profile dialog helper funtion
+// ======================================================
+// The current profile dialog is frontend-only.
+// To make it fully functional, the backend should provide:
+//
+// GET /api/me
+// - Protected endpoint
+// - Uses req.user.id from the verified access token
+// - Returns the current user's account information
+// - Expected response:
+//   {
+//     id: 4,
+//     username: "alice",
+//     created_at: "2026-08-01 16:00:00"
+//   }
+//
+// PUT /api/me
+// - Protected endpoint
+// - Uses req.user.id to update the logged-in user
+// - Expected request body:
+//   {
+//     username: "alice2026",
+//     password: "newpassword" // optional
+//   }
+// - If password is omitted or empty, keep the current password
+// - Validate the username and reject duplicate usernames
+// - Hash a new password before storing it
+// - Recommended response:
+//   {
+//     user: {
+//       id: 4,
+//       username: "alice2026",
+//       created_at: "2026-08-01 16:00:00"
+//     },
+//     accessToken: "new-jwt-token"
+//   }
+//
+// A new access token is recommended after changing the
+// username so the JWT contains the updated account data.
+// ======================================================
 function setupProfileDialog() {
 	const dialog = document.querySelector("#profile-dialog");
 	const form = document.querySelector("#profile-form");
 	const closeButtons = document.querySelectorAll(".close-profile-dialog");
 	if (!dialog || !form) return;
+	setupPasswordToggle(
+		"toggle-profile-password-button",
+		"profile-password"
+	);
+	setupPasswordToggle(
+		"toggle-profile-confirm-password-button",
+		"profile-confirm-password"
+	);
 	closeButtons.forEach((button) => {
 		button.addEventListener("click", () => {
 			dialog.close();
@@ -1297,36 +1267,5 @@ function setupEditSkillDialog() {
 		} catch (error) {
 			console.error("Failed to update skill:", error);
 		}
-	});
-}
-
-function setupManageSkillActions() {
-	const editButtons = document.querySelectorAll(".edit-skill");
-	const deleteButtons = document.querySelectorAll(".delete-skill");
-	editButtons.forEach((button) => {
-		button.addEventListener("click", () => {
-			// Temporary preview
-			const row = button.closest("[data-skill-id]");
-			const skillId = row?.dataset.skillId;
-			console.log("Edit skill:", skillId);
-			const dialog = document.getElementById("edit-skill-dialog");
-			if (dialog && !dialog.open) {
-				dialog.dataset.skillId = skillId;
-				dialog.showModal();
-			}
-		});
-	});
-	deleteButtons.forEach((button) => {
-		button.addEventListener("click", () => {
-			// Temporary preview
-			const row = button.closest("[data-skill-id]");
-			const skillId = row?.dataset.skillId;
-			console.log("Delete skill:", skillId);
-			const dialog = document.getElementById("delete-confirm-dialog");
-			if (dialog && !dialog.open) {
-				dialog.dataset.skillId = skillId;
-				dialog.showModal();
-			}
-		});
 	});
 }
