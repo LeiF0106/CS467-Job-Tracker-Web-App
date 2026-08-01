@@ -1,21 +1,37 @@
+let ACCESS_TOKEN = null;
+
 async function api(path, options = {}) {
+	const headers = {
+		"Content-Type": "application/json",
+		...(options.headers || {})
+	};
+	if (ACCESS_TOKEN) {
+		headers.Authorization = `Bearer ${ACCESS_TOKEN}`;
+	}
 	const res = await fetch(path, {
-		headers: { "Content-Type": "application/json" },
 		...options,
+		headers,
+		credentials: "same-origin"
 	});
 	if (!res.ok) {
-		const body = await res.json().catch(() => ({}));
-		throw new Error(body.error || `Request failed (${res.status})`);
+		const contentType = res.headers.get("content-type") || "";
+		let errorMessage = `Request failed (${res.status})`;
+		if (contentType.includes("application/json")) {
+			const body = await res.json().catch(() => ({}));
+			errorMessage = body.error || errorMessage;
+		} else {
+			const text = await res.text().catch(() => "");
+			errorMessage = text || errorMessage;
+		}
+		throw new Error(errorMessage);
 	}
 	return res.status === 204 ? null : res.json();
 }
 
 // hash routing (#/dashboard) so refresh and back/forward work with no server config
 const ROUTES = {
-	// temporary routes to review the login & register page ////////////
 	"#/login": { viewId: "view-login", load: null, public: true },
 	"#/register": {viewId: "view-register", load: null, public: true},
-	// temporary code end here /////////////////////////////////////////
 	"#/dashboard": { viewId: "view-dashboard", load: loadDashboard },
 	"#/applications": { viewId: "view-applications", load: loadApplications },
 	"#/skills": { viewId: "view-skills", load: loadSkills },
@@ -23,30 +39,69 @@ const ROUTES = {
 };
 
 function renderRoute() {
-	// temporary code for review the login & register pages
-	const hash = ROUTES[location.hash] ? location.hash : "#/login";
+	let hash = ROUTES[location.hash] ? location.hash : "#/login";
+	const route = ROUTES[hash]
+	const isLoggedIn = Boolean(ACCESS_TOKEN)
+	if (!route.public && !isLoggedIn) {
+		window.location.hash = "#/login";
+		return;
+	}
+	if (route.public && isLoggedIn) {
+		window.location.hash = "#/dashboard";
+		return;
+	}
+	if (hash === "#/register") {
+		resetAuthForm("login-form", "login-error");
+		resetPasswordToggle(
+			"toggle-password-button",
+			"login-password"
+		);
+	}
+	if (hash === "#/login") {
+		resetAuthForm("register-form", "register-error");
+		resetPasswordToggle(
+			"toggle-register-password-button",
+			"register-password"
+		);
+		resetPasswordToggle(
+			"toggle-register-confirm-password-button",
+			"register-confirm-password"
+		);
+	}
 	const appShell = document.getElementById("app-shell");
-	const isAuthPage = hash === "#/login" || hash === "#/register";
+	const isAuthPage = route.public;
 	if (appShell) appShell.hidden = isAuthPage;
-	// temporary code end here ////////////////////////////
-	//const hash = ROUTES[location.hash] ? location.hash : "#/content";
-	const route = ROUTES[hash];
-
 	document.querySelectorAll(".view").forEach((v) => {
 		v.hidden = v.id !== route.viewId;
 	});
 	document.querySelectorAll(".sidebar nav a").forEach((a) => {
 		a.classList.toggle("active", a.getAttribute("href") === hash);
 	});
-
 	if (route.load) route.load();
 }
 
+function resetAuthForm(formId, errorId) {
+	const form = document.getElementById(formId);
+	const errorMessage = document.getElementById(errorId);
+	form?.reset();
+	if (errorMessage) {
+		errorMessage.textContent = "";
+		errorMessage.hidden = true;
+	}
+}
+
+function resetPasswordToggle(buttonId, inputId) {
+	const toggleButton = document.getElementById(buttonId);
+	const passwordInput = document.getElementById(inputId);
+	if (!toggleButton || !passwordInput) return;
+	passwordInput.type = "password";
+	toggleButton.classList.remove("password-visible");
+	toggleButton.setAttribute("aria-pressed", "false");
+	toggleButton.setAttribute("aria-label", "Show password");
+}
+
 window.addEventListener("hashchange", renderRoute);
-// code below comment out to allow adding new handlers for review new pages ///
-// will be cleaned when integrating backend ///////////////////////////////////
-//document.addEventListener("DOMContentLoaded", renderRoute);
-// this is the new code to allow review new pages /////////////////////////////
+
 document.addEventListener("DOMContentLoaded", () => {
 	renderRoute();
 	setupPasswordToggle(
@@ -69,6 +124,9 @@ document.addEventListener("DOMContentLoaded", () => {
 		"toggle-profile-confirm-password-button",
 		"profile-confirm-password"
 	);
+	setupLoginForm();
+	setupRegisterForm();
+	setupLogout();
 	setupAddApplicationDialog();
 	setupAddSkillDialog();
 	setupAddContactDialog();
@@ -518,7 +576,6 @@ function formatSkills(skills) {
 	return skills.map((skill) => skill.name).join(", ");
 }
 
-// password toggle helper function
 function setupPasswordToggle(buttonId, inputId) {
 	const toggleButton = document.getElementById(buttonId);
 	const passwordInput = document.getElementById(inputId);
@@ -535,6 +592,80 @@ function setupPasswordToggle(buttonId, inputId) {
 			"aria-label",
 			passwordIsHidden ? "Hide password" : "Show password"
 		);
+	});
+}
+
+function setupLoginForm() {
+	const form = document.getElementById("login-form");
+	const errorMessage = document.getElementById("login-error");
+	if (!form || !errorMessage) return;
+	form.addEventListener("submit", async (event) => {
+		event.preventDefault();
+		const formData = new FormData(form);
+		const username = formData.get("username")?.trim();
+		const password = formData.get("password");
+		errorMessage.textContent = "";
+		errorMessage.hidden = true;
+		try {
+			const result = await api("/login", {
+				method: "POST",
+				body: JSON.stringify({ username, password})
+			});
+			ACCESS_TOKEN = result.accessToken;
+			form.reset();
+			window.location.hash = "#/dashboard";
+		} catch (error) {
+			errorMessage.textContent = error.message;
+			errorMessage.hidden = false;
+		}
+	});
+}
+
+function setupRegisterForm() {
+	const form = document.getElementById("register-form");
+	const errorMessage = document.getElementById("register-error");
+	if (!form || !errorMessage) return;
+	form.addEventListener("submit", async (event) => {
+		event.preventDefault();
+		const formData = new FormData(form);
+		const username = formData.get("username")?.trim();
+		const password = formData.get("password");
+		const confirmPassword = formData.get("confirmPassword");
+		errorMessage.textContent = "";
+		errorMessage.hidden = true;
+		if (password !== confirmPassword) {
+			errorMessage.textContent = "Passwords do not match.";
+			errorMessage.hidden = false;
+			return;
+		}
+		try {
+			const result = await api("/register", {
+				method: "POST",
+				body: JSON.stringify({ username, password })
+			});
+			ACCESS_TOKEN = result.accessToken;
+			form.reset();
+			window.location.hash = "#/dashboard";
+		} catch (error) {
+			errorMessage.textContent = error.message;
+			errorMessage.hidden = false;
+		}
+	});
+}
+
+function setupLogout() {
+	const signOutButton = document.querySelector(".sign-out");
+	if (!signOutButton) return;
+	signOutButton.addEventListener("click", async () => {
+		try {
+			await api("/logout", { method: "GET" });
+		} catch (error) {
+			console.error("Logout request failed:", error);
+		} finally {
+			ACCESS_TOKEN = null;
+			closeAllActionMenus();
+			window.location.hash = "#/login";
+		}
 	});
 }
 
@@ -882,7 +1013,6 @@ function updateDeleteConfirmMessage(dialog) {
 	}
 }
 
-// action menu close helper function
 function closeAllActionMenus() {
 	document.querySelectorAll(".action-menu").forEach((menu) => {
 		menu.hidden = true;
@@ -1114,7 +1244,6 @@ function clearDeleteTarget(dialog, message) {
 	}
 }
 
-// manage skills dialog helper function
 function setupManageSkillsDialog() {
 	const dialog = document.getElementById("manage-skills-dialog");
 	const closeButton = document.getElementById("close-manage-skills");
@@ -1124,7 +1253,6 @@ function setupManageSkillsDialog() {
 	});
 }
 
-// edit skill dialog helper function
 function setupEditSkillDialog() {
 	const dialog = document.getElementById("edit-skill-dialog");
 	const closeButton = document.getElementById("close-edit-skill");
@@ -1172,7 +1300,6 @@ function setupEditSkillDialog() {
 	});
 }
 
-// manage skill action button helper function
 function setupManageSkillActions() {
 	const editButtons = document.querySelectorAll(".edit-skill");
 	const deleteButtons = document.querySelectorAll(".delete-skill");
