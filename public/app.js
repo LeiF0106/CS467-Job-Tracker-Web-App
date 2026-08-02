@@ -42,9 +42,13 @@ const ROUTES = {
 };
 
 function renderRoute() {
-	let hash = ROUTES[location.hash] ? location.hash : "#/login";
-	const route = ROUTES[hash]
-	const isLoggedIn = Boolean(ACCESS_TOKEN)
+	if (!ROUTES[location.hash]) {
+		window.location.hash = ACCESS_TOKEN ? "#/dashboard" : "#/login";
+		return;
+	}
+	const hash = location.hash;
+	const route = ROUTES[hash];
+	const isLoggedIn = Boolean(ACCESS_TOKEN);
 	if (!route.public && !isLoggedIn) {
 		window.location.hash = "#/login";
 		return;
@@ -72,7 +76,7 @@ function renderRoute() {
 		);
 	}
 	const appShell = document.getElementById("app-shell");
-	const isAuthPage = route.public;
+	const isAuthPage = Boolean(route.public);
 	if (appShell) appShell.hidden = isAuthPage;
 	document.querySelectorAll(".view").forEach((v) => {
 		v.hidden = v.id !== route.viewId;
@@ -298,7 +302,7 @@ async function loadManageSkills() {
 		const skills = await api("/api/skills");
 		if (skills.length === 0) {
 			container.append(
-				el("p", "No skills available.")
+				fullWidthRow("No skills available.", 3)
 			);
 			return;
 		}
@@ -341,7 +345,9 @@ async function loadManageSkills() {
 		}
 	} catch (error) {
 		console.error("Failed to load manage skills:", error);
-		container.append(el("p", "Unable to load skills."));
+		container.append(
+			fullWidthRow("Unable to load skills.", 3)
+		);
 	}
 }
 
@@ -407,7 +413,7 @@ function createContactCard(contact) {
 		ariaLabel: "Open contact actions",
 		editClass: "edit-contact",
 		deleteClass: "delete-contact"
-	})
+	});
 	card.append(avatar, details, actionMenu);
 	return card;
 }
@@ -420,7 +426,7 @@ function normalizeExternalUrl(url) {
 async function loadEditApplicationForm(applicationId) {
 	const dialog = document.getElementById("edit-application-dialog");
 	const form = document.getElementById("edit-application-form");
-	if (!form) return;
+	if (!dialog || !form) return false;
 	try {
 		const job = await api(`/api/jobs/${applicationId}`);
 		form.elements.company.value = job.company || "";
@@ -429,27 +435,30 @@ async function loadEditApplicationForm(applicationId) {
 		form.elements.dateApplied.value = job.date_applied || "";
 		// Decide later whether we will use notes in the UI
 		//form.elements.notes.value = job.notes || "";
-		await loadApplicationSkillOptions(dialog, job.skills);
+		return await loadApplicationSkillOptions(dialog, job.skills);
 	} catch (error) {
 		console.error("Failed to load application for edit:", error);
+		return false;
 	}
 }
 
 async function loadEditSkillForm(skillId) {
 	const form = document.getElementById("edit-skill-form");
-	if (!form) return;
+	if (!form) return false;
 	try {
 		const skill = await api(`/api/skills/${skillId}`);
 		form.elements.name.value = skill.name || "";
 		form.elements.comfortLevel.value = skill.comfort_level ?? 0;
+		return true;
 	} catch (error) {
 		console.error("Failed to load skill for edit:", error);
+		return false;
 	}
 }
 
 async function loadEditContactForm(contactId) {
 	const form = document.getElementById("edit-contact-form");
-	if (!form) return;
+	if (!form) return false;
 	try {
 		const contact = await api(`/api/contacts/${contactId}`);
 		form.elements.name.value = contact.name || "";
@@ -458,8 +467,10 @@ async function loadEditContactForm(contactId) {
 		form.elements.email.value = contact.email || "";
 		form.elements.linkedin.value = contact.linkedin || "";
 		form.elements.notes.value = contact.notes || "";
+		return true;
 	} catch (error) {
 		console.error("Failed to load contact for edit:",  error);
+		return false;
 	}
 }
 
@@ -473,10 +484,10 @@ function getInitials(name) {
 		.toUpperCase();
 }
 
-function fullWidthRow(message) {
+function fullWidthRow(message, colSpan = 6) {
 	const row = el("tr");
 	const cell = el("td", message);
-	cell.colSpan = 6;
+	cell.colSpan = colSpan;
 	row.append(cell);
 	return row;
 }
@@ -529,6 +540,10 @@ function setupLoginForm() {
 			});
 			ACCESS_TOKEN = result.accessToken;
 			form.reset();
+			resetPasswordToggle(
+				"toggle-password-button",
+				"login-password"
+			);
 			window.location.hash = "#/dashboard";
 		} catch (error) {
 			errorMessage.textContent = error.message;
@@ -569,6 +584,14 @@ function setupRegisterForm() {
 			});
 			ACCESS_TOKEN = result.accessToken;
 			form.reset();
+			resetPasswordToggle(
+				"toggle-register-password-button",
+				"register-password"
+			);
+			resetPasswordToggle(
+				"toggle-register-confirm-password-button",
+				"register-confirm-password"
+			);
 			window.location.hash = "#/dashboard";
 		} catch (error) {
 			errorMessage.textContent = error.message;
@@ -596,10 +619,9 @@ function setupLogout() {
 function setupAddApplicationDialog() {
 	const dialog = document.getElementById("add-application-dialog");
 	const form = document.getElementById("add-application-form");
-	const openButtons = document.querySelectorAll(".open-add-application");
-	const closeButton = document.getElementById("close-add-application");
-	const cancelButton = document.getElementById("cancel-add-application");
 	if (!dialog || !form) return;
+	const openButtons = document.querySelectorAll(".open-add-application");
+	const closeButtons = dialog.querySelectorAll(".close-add-application");
 	openButtons.forEach((openButton) => {
 		openButton.addEventListener("click", async () => {
 			form.reset();
@@ -607,22 +629,14 @@ function setupAddApplicationDialog() {
 			await loadApplicationSkillOptions(dialog);
 		});
 	});
-	closeButton?.addEventListener("click", () => {
-		dialog.close();
-	});
-	cancelButton?.addEventListener("click", () => {
-		dialog.close();
+	closeButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			dialog.close();
+		});
 	});
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
-		const formData = new FormData(form);
-		const applicationData = {
-			company: formData.get("company")?.trim(),
-			role: formData.get("role")?.trim(),
-			status: formData.get("status"),
-			date_applied: formData.get("dateApplied"),
-			notes: formData.get("notes")?.trim() || ""
-		};
+		const applicationData = getApplicationFormData(form);
 		const selectedSkills = getSelectedApplicationSkills(dialog);
 		try {
 			const newApplication = await api("/api/jobs", {
@@ -642,29 +656,39 @@ function setupAddApplicationDialog() {
 			);
 			form.reset();
 			dialog.close();
-			if (window.location.hash === "#/dashboard") {
-				await loadDashboard();
-			} else if (
-				window.location.hash === "#/applications"
-			) {
-				await loadApplications();
-			}
+			await reloadCurrentRoute();
 		} catch (error) {
 			console.error("Failed to add application:", error);
 		}
 	});
 }
 
+function getApplicationFormData(form) {
+	const formData = new FormData(form);
+	return {
+		company: formData.get("company")?.trim(),
+		role: formData.get("role")?.trim(),
+		status: formData.get("status"),
+		date_applied: formData.get("dateApplied"),
+		notes: formData.get("notes")?.trim() || ""
+	};
+}
+
+async function reloadCurrentRoute() {
+	const route = ROUTES[window.location.hash];
+	if (route?.load) await route.load();
+}
+
 async function loadApplicationSkillOptions(dialog, selectedSkills = []) {
 	const container = dialog.querySelector("#application-skill-options");
-	if (!container) return;
+	if (!container) return false;
 	container.replaceChildren();
 	try {
 		const skills = await api("/api/skills");
 		const selectedSkillIds = new Set(selectedSkills.map((skill) => skill.id));
 		if (skills.length === 0) {
 			container.append(el("p", "No skills available yet."));
-			return;
+			return true;
 		}
 		skills.forEach((skill) => {
 			const skillOption = document.createElement("button");
@@ -680,9 +704,11 @@ async function loadApplicationSkillOptions(dialog, selectedSkills = []) {
 			});
 			container.append(skillOption);
 		});
+		return true;
 	} catch (error) {
 		console.error("Failed to load application skills:", error);
 		container.append(el("p", "Unable to load skills."));
+		return false;
 	}
 }
 
@@ -698,31 +724,23 @@ function getSelectedApplicationSkills(dialog) {
 function setupAddSkillDialog() {
 	const dialog = document.getElementById("add-skill-dialog");
 	const form = document.getElementById("add-skill-form");
-	const openButtons = document.querySelectorAll(".open-add-skill");
-	const closeButton = document.getElementById("close-add-skill");
-	const cancelButton = document.getElementById("cancel-add-skill");
 	if (!dialog || !form) return;
+	const openButtons = document.querySelectorAll(".open-add-skill");
+	const closeButtons = dialog.querySelectorAll(".close-add-skill");
 	openButtons.forEach((openButton) => {
 		openButton.addEventListener("click", () => {
 			form.reset();
 			dialog.showModal();
 		});
 	});
-	closeButton?.addEventListener("click", () => {
-		dialog.close();
-	});
-	cancelButton?.addEventListener("click", () => {
-		dialog.close();
+	closeButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			dialog.close();
+		});
 	});
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
-		const formData = new FormData(form);
-		const skillData = {
-			name: formData.get("name")?.trim(),
-			comfort_level: Number(
-				formData.get("comfortLevel")
-			)
-		};
+		const skillData = getSkillFormData(form);
 		try {
 			await api("/api/skills", {
 				method: "POST",
@@ -730,9 +748,7 @@ function setupAddSkillDialog() {
 			});
 			form.reset();
 			dialog.close();
-			if (window.location.hash === "#/skills") {
-				await loadSkills();
-			}
+			await reloadCurrentRoute();
 			const addApplicationDialog = document.getElementById("add-application-dialog");
 			if (addApplicationDialog?.open) {
 				const selectedSkills = getSelectedApplicationSkills(addApplicationDialog);
@@ -749,42 +765,42 @@ function setupAddSkillDialog() {
 					selectedSkills
 				);
 			}
+			const manageSkillsDialog = document.getElementById("manage-skills-dialog");
+			if (manageSkillsDialog?.open) await loadManageSkills();
 		} catch (error) {
 			console.error("Failed to add skill:", error);
 		}
 	});
 }
 
+function getSkillFormData(form) {
+	const formData = new FormData(form);
+	return {
+		name: formData.get("name")?.trim(),
+		comfort_level: Number(formData.get("comfortLevel"))
+	};
+}
+
 function setupAddContactDialog() {
 	const dialog = document.getElementById("add-contact-dialog");
 	const form = document.getElementById("add-contact-form");
-	const openButtons = document.querySelectorAll(".open-add-contact");
-	const closeButton = document.getElementById("close-add-contact");
-	const cancelButton = document.getElementById("cancel-add-contact");
 	if (!dialog || !form) return;
+	const openButtons = document.querySelectorAll(".open-add-contact");
+	const closeButtons = dialog.querySelectorAll(".close-add-contact");
 	openButtons.forEach((openButton) => {
 		openButton.addEventListener("click", () => {
 			form.reset();
 			dialog.showModal();
 		});
 	});
-	closeButton?.addEventListener("click", () => {
-		dialog.close();
-	});
-	cancelButton?.addEventListener("click", () => {
-		dialog.close();
+	closeButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			dialog.close();
+		});
 	});
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
-		const formData = new FormData(form);
-		const contactData = {
-			name: formData.get("name")?.trim(),
-			title: formData.get("title")?.trim() || "",
-			company: formData.get("company")?.trim() || "",
-			email: formData.get("email")?.trim() || "",
-			linkedin: formData.get("linkedin")?.trim() || "",
-			notes: formData.get("notes")?.trim() || ""
-		};
+		const contactData = getContactFormData(form);
 		try {
 			await api("/api/contacts", {
 				method: "POST",
@@ -792,13 +808,23 @@ function setupAddContactDialog() {
 			});
 			form.reset();
 			dialog.close();
-			if (window.location.hash === "#/contacts") {
-				await loadContacts();
-			}
+			await reloadCurrentRoute();
 		} catch (error) {
 			console.error("Failed to add contact:", error);
 		}
 	});
+}
+
+function getContactFormData(form) {
+	const formData = new FormData(form);
+	return {
+		name: formData.get("name")?.trim(),
+		title: formData.get("title")?.trim() || "",
+		company: formData.get("company")?.trim() || "",
+		email: formData.get("email")?.trim() || "",
+		linkedin: formData.get("linkedin")?.trim() || "",
+		notes: formData.get("notes")?.trim() || ""
+	};
 }
 
 function setupActionMenus() {
@@ -829,8 +855,11 @@ function setupActionMenus() {
 			const dialog = document.getElementById("edit-application-dialog");
 			if (dialog && !dialog.open) {
 				dialog.dataset.editId = applicationId;
-				await loadEditApplicationForm(applicationId);
-				dialog.showModal();
+				if (await loadEditApplicationForm(applicationId)) {
+					dialog.showModal();
+				} else {
+					clearEditTarget(dialog);
+				}
 			}
 			return;
 		}
@@ -856,8 +885,11 @@ function setupActionMenus() {
 			const dialog = document.getElementById("edit-contact-dialog");
 			if (dialog && !dialog.open) {
 				dialog.dataset.editId = contactId;
-				await loadEditContactForm(contactId);
-				dialog.showModal();
+				if (await loadEditContactForm(contactId)) {
+					dialog.showModal();
+				} else {
+					clearEditTarget(dialog);
+				}
 			}
 			return;
 		}
@@ -899,8 +931,11 @@ function setupActionMenus() {
 			const dialog = document.getElementById("edit-skill-dialog");
 			if (dialog && !dialog.open) {
 				dialog.dataset.editId = skillId;
-				await loadEditSkillForm(skillId);
-				dialog.showModal();
+				if (await loadEditSkillForm(skillId)) {
+					dialog.showModal();
+				} else {
+					clearEditTarget(dialog);
+				}
 			}
 			return;
 		}
@@ -988,8 +1023,13 @@ function closeAllActionMenus() {
 function setupProfileDialog() {
 	const dialog = document.querySelector("#profile-dialog");
 	const form = document.querySelector("#profile-form");
-	const closeButtons = document.querySelectorAll(".close-profile-dialog");
 	if (!dialog || !form) return;
+	const closeButtons = dialog.querySelectorAll(".close-profile-dialog");
+	closeButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			dialog.close();
+		});
+	});
 	setupPasswordToggle(
 		"toggle-profile-password-button",
 		"profile-password"
@@ -998,11 +1038,6 @@ function setupProfileDialog() {
 		"toggle-profile-confirm-password-button",
 		"profile-confirm-password"
 	);
-	closeButtons.forEach((button) => {
-		button.addEventListener("click", () => {
-			dialog.close();
-		});
-	});
 	form.addEventListener("submit", (event) => {
 		event.preventDefault();
 		const usernameInput = form.querySelector("#profile-username");
@@ -1042,33 +1077,25 @@ function setupProfileDialog() {
 
 function setupEditApplicationDialog() {
 	const dialog = document.getElementById("edit-application-dialog");
-	const closeButton = document.getElementById("close-edit-application");
-	const cancelButton = document.getElementById("cancel-edit-application");
 	const form = document.getElementById("edit-application-form");
 	if (!dialog || !form) return;
-	closeButton?.addEventListener("click", () => {
-		clearEditTarget(dialog);
-		dialog.close();
+	const closeButtons = dialog.querySelectorAll(".close-edit-application");
+	closeButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			dialog.close();
+		});
 	});
-	cancelButton?.addEventListener("click", () => {
+	dialog.addEventListener("close", () => {
 		clearEditTarget(dialog);
-		dialog.close();
 	});
-	form?.addEventListener("submit", async (event) => {
+	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
 		const applicationId = dialog.dataset.editId;
 		if (!applicationId) {
 			console.error("Missing application id");
 			return;
 		}
-		const formData = new FormData(form);
-		const applicationData = {
-			company: formData.get("company")?.trim(),
-			role: formData.get("role")?.trim(),
-			status: formData.get("status"),
-			date_applied: formData.get("dateApplied"),
-			notes: formData.get("notes")?.trim() || ""
-		};
+		const applicationData = getApplicationFormData(form);
 		try {
 			await api(`/api/jobs/${applicationId}`, {
 				method: "PUT",
@@ -1081,15 +1108,8 @@ function setupEditApplicationDialog() {
 					skill_ids: selectedSkills.map((skill) => skill.id)
 				})
 			});
-			clearEditTarget(dialog);
 			dialog.close();
-			if (window.location.hash === "#/dashboard") {
-				await loadDashboard();
-			} else if (
-				window.location.hash === "#/applications"
-			) {
-				await loadApplications();
-			}
+			await reloadCurrentRoute();
 		} catch (error) {
 			console.error("Failed to update application:", error);
 		}
@@ -1098,44 +1118,32 @@ function setupEditApplicationDialog() {
 
 function setupEditContactDialog() {
 	const dialog = document.getElementById("edit-contact-dialog");
-	const closeButton = document.getElementById("close-edit-contact");
-	const cancelButton = document.getElementById("cancel-edit-contact");
 	const form = document.getElementById("edit-contact-form");
-	if (!dialog) return;
-	closeButton?.addEventListener("click", () => {
-		clearEditTarget(dialog);
-		dialog.close();
+	if (!dialog || !form) return;
+	const closeButtons = dialog.querySelectorAll(".close-edit-contact");
+	closeButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			dialog.close();
+		});
 	});
-	cancelButton?.addEventListener("click", () => {
+	dialog.addEventListener("close", () => {
 		clearEditTarget(dialog);
-		dialog.close();
 	});
-	form?.addEventListener("submit", async (event) => {
+	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
 		const contactId = dialog.dataset.editId;
 		if (!contactId) {
 			console.error("Missing contact id");
 			return;
 		}
-		const formData = new FormData(form);
-		const contactData = {
-			name: formData.get("name")?.trim(),
-			title: formData.get("title")?.trim() || "",
-			company: formData.get("company")?.trim() || "",
-			email: formData.get("email")?.trim() || "",
-			linkedin: formData.get("linkedin")?.trim() || "",
-			notes: formData.get("notes")?.trim() || ""
-		};
+		const contactData = getContactFormData(form);
 		try {
 			await api(`/api/contacts/${contactId}`, {
 				method: "PUT",
 				body: JSON.stringify(contactData)
 			});
-			clearEditTarget(dialog);
 			dialog.close();
-			if (window.location.hash === "#/contacts") {
-				await loadContacts();
-			}
+			await reloadCurrentRoute();
 		} catch (error) {
 			console.error("Failed to update contact:", error);
 		}
@@ -1148,20 +1156,19 @@ function clearEditTarget(dialog) {
 
 function setupDeleteConfirmDialog() {
 	const dialog = document.getElementById("delete-confirm-dialog");
-	const message = document.getElementById("delete-confirm-message");
-	const closeButton = document.getElementById("close-delete-confirm");
-	const cancelButton = document.getElementById("cancel-delete-confirm");
 	const form = document.getElementById("delete-confirm-form");
-	if (!dialog) return;
-	closeButton?.addEventListener("click", () => {
-		clearDeleteTarget(dialog, message);
-		dialog.close();
+	if (!dialog || !form) return;
+	const message = document.getElementById("delete-confirm-message");
+	const closeButtons = dialog.querySelectorAll(".close-delete-confirm");
+	closeButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			dialog.close();
+		});
 	});
-	cancelButton?.addEventListener("click", () => {
+	dialog.addEventListener("close", () => {
 		clearDeleteTarget(dialog, message);
-		dialog.close();
 	});
-	form?.addEventListener("submit", async (event) => {
+	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
 		const deleteType = dialog.dataset.deleteType;
 		const deleteId = dialog.dataset.deleteId;
@@ -1170,35 +1177,25 @@ function setupDeleteConfirmDialog() {
 				await api(`/api/jobs/${deleteId}`, {
 					method: "DELETE"
 				});
-				if (window.location.hash === "#/dashboard") {
-					await loadDashboard();
-				} else if (
-					window.location.hash === "#/applications"
-				) {
-					await loadApplications();
-				}
-			}
-			if (deleteType === "contact") {
+			} else if (deleteType === "contact") {
 				await api(`/api/contacts/${deleteId}`, {
 					method: "DELETE"
 				});
-				if (window.location.hash === "#/contacts") {
-					await loadContacts();
-				}
-			}
-			if (deleteType === "skill") {
+			} else if (deleteType === "skill") {
 				await api(`/api/skills/${deleteId}`, {
 					method: "DELETE"
 				});
-				if (window.location.hash === "#/skills") {
-					await loadSkills();
-				}
-				if (document.getElementById("manage-skills-dialog")?.open) {
-					await loadManageSkills();
-				}
+			} else {
+				throw new Error("Unknown delete type.");
 			}
-			clearDeleteTarget(dialog, message);
 			dialog.close();
+			await reloadCurrentRoute();
+			if (
+				deleteType === "skill" &&
+				document.getElementById("manage-skills-dialog")?.open
+			) {
+				await loadManageSkills();
+			}
 		} catch (error) {
 			console.error("Failed to delete:", error);
 		}
@@ -1216,51 +1213,43 @@ function clearDeleteTarget(dialog, message) {
 
 function setupManageSkillsDialog() {
 	const dialog = document.getElementById("manage-skills-dialog");
-	const closeButton = document.getElementById("close-manage-skills");
 	if (!dialog) return;
-	closeButton?.addEventListener("click", () => {
-		dialog.close();
+	const closeButtons = dialog.querySelectorAll(".close-manage-skills");
+	closeButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			dialog.close();
+		});
 	});
 }
 
 function setupEditSkillDialog() {
 	const dialog = document.getElementById("edit-skill-dialog");
-	const closeButton = document.getElementById("close-edit-skill");
-	const cancelButton = document.getElementById("cancel-edit-skill");
 	const form = document.getElementById("edit-skill-form");
-	if (!dialog) return;
-	closeButton?.addEventListener("click", () => {
-		clearEditTarget(dialog);
-		dialog.close();
+	if (!dialog || !form) return;
+	const closeButtons = dialog.querySelectorAll(".close-edit-skill");
+	closeButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			dialog.close();
+		});
 	});
-	cancelButton?.addEventListener("click", () => {
+	dialog.addEventListener("close", () => {
 		clearEditTarget(dialog);
-		dialog.close();
 	});
-	form?.addEventListener("submit", async (event) => {
+	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
 		const skillId = dialog.dataset.editId;
 		if (!skillId) {
 			console.error("Missing skill id");
 			return;
 		}
-		const formData = new FormData(form);
-		const skillData = {
-			name: formData.get("name")?.trim(),
-			comfort_level: Number(
-				formData.get("comfortLevel")
-			)
-		};
+		const skillData = getSkillFormData(form);
 		try {
 			await api(`/api/skills/${skillId}`, {
 				method: "PUT",
 				body: JSON.stringify(skillData)
 			});
-			clearEditTarget(dialog);
 			dialog.close();
-			if (window.location.hash === "#/skills") {
-				await loadSkills();
-			}
+			await reloadCurrentRoute();
 			if (document.getElementById("manage-skills-dialog")?.open) {
 				await loadManageSkills();
 			}
