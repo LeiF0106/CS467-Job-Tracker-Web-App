@@ -11,11 +11,13 @@ const REFRESH_TOKEN_EXPIRATION = process.env.REFRESH_TOKEN_EXPIRATION || "7d"
 const REFRESH_TOKEN_MAXAGE = process.env.REFRESH_TOKEN_MAXAGE ||  604800000  // 7d
 const ACCESS_TOKEN_SECRET = process.env.ACCESS_TOKEN_SECRET ||  "cs467-access-token-secret"
 const ACCESS_TOKEN_EXPIRATION = process.env.ACCESS_TOKEN_EXPIRATION ||  "15m"
+const IS_PRODUCTION = process.env.NODE_ENV === "production";
 
+app.set("trust proxy", 1); // so secure cookies work behind a reverse proxy (nginx/caddy/cloudflare)
 app.use(express.json());
 app.use(cookieParser());
 
-const db = new Database(path.join(__dirname, "database.sqlite"));
+const db = new Database(process.env.DB_PATH || path.join(__dirname, "database.sqlite"));
 db.pragma("journal_mode = WAL");
 db.pragma("foreign_keys = ON"); // off by default in SQLite
 
@@ -25,6 +27,12 @@ CREATE TABLE IF NOT EXISTS users (
   username      TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS refresh_tokens (
+  token      TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS jobs (
@@ -72,17 +80,36 @@ CREATE INDEX IF NOT EXISTS idx_contacts_job ON contacts (job_id);
 CREATE INDEX IF NOT EXISTS idx_job_skills_skill ON job_skills (skill_id);
 `);
 
-// temp user until auth is wired to this table; routes use it via DEV_USER_ID
-db.prepare(
-	"INSERT OR IGNORE INTO users (id, username, password_hash) VALUES (1, 'dev', 'placeholder')"
-).run();
-
 app.use(express.static(path.join(__dirname, "public")));
 
-const DEV_USER_ID = 1;
 const STATUSES = ["Wishlist", "Applied", "Interviewing", "Offer", "Rejected"];
 
-const getJobById = (jobId) => db.prepare(
+// token middleware
+const authenticateToken = (_req, res, next) => {
+	// get token from header
+	const authHeader = _req.headers['authorization'];
+	const token = authHeader && authHeader.replace("Bearer ", "");
+	if (!token) {
+		return res.status(401).json({ error: "Unauthorized. No token provided" });
+	}
+	// verify token
+	jwt.verify(token, ACCESS_TOKEN_SECRET, (err, user) => {
+		if (err) {
+			return res.status(401).json({ error: "Token does not match or expired" });
+		}
+		_req.user = user
+		next()
+	})
+};
+
+app.get("/api/health", (_req, res) => {
+	res.json({ status: "ok", message: "Success, the API is running." });
+});
+
+// every /api route below requires a valid access token
+app.use("/api", authenticateToken);
+
+const getJobById = (jobId, userId) => db.prepare(
 	`SELECT j.*,
 	        (SELECT GROUP_CONCAT(s.name, ', ')
 	           FROM job_skills js
@@ -90,11 +117,11 @@ const getJobById = (jobId) => db.prepare(
 	          WHERE js.job_id = j.id) AS skills
 	   FROM jobs j
 	  WHERE j.id = ? AND j.user_id = ?`
-).get(jobId, DEV_USER_ID);
+).get(jobId, userId);
 
-const getContactById = (contactId) => db.prepare(
+const getContactById = (contactId, userId) => db.prepare(
 	"SELECT * FROM contacts WHERE id = ? AND user_id = ?"
-).get(contactId, DEV_USER_ID);
+).get(contactId, userId);
 
 const normalizeNullableText = (value) => {
 	if (value === undefined) {
@@ -117,7 +144,7 @@ app.get("/api/jobs", (_req, res) => {
 		  FROM jobs j
 		 WHERE j.user_id = ?
 		 ORDER BY j.date_applied DESC, j.id DESC
-	`).all(DEV_USER_ID);
+	`).all(_req.user.id);
 	res.json(jobs);
 });
 
@@ -134,14 +161,14 @@ app.post("/api/jobs", (_req, res) => {
 	const result = db.prepare(`
 		INSERT INTO jobs (user_id, company, role, status, date_applied, notes)
 		VALUES (?, ?, ?, ?, ?, ?)
-	`).run(DEV_USER_ID, company, role, status || "Applied", date_applied || null, notes || null);
+	`).run(_req.user.id, company, role, status || "Applied", date_applied || null, notes || null);
 
-	const job = getJobById(result.lastInsertRowid);
+	const job = getJobById(result.lastInsertRowid, _req.user.id);
 	res.status(201).json(job);
 });
 
 app.get("/api/jobs/:id", (_req, res) => {
-	const job = getJobById(_req.params.id);
+	const job = getJobById(_req.params.id, _req.user.id);
 	if (!job) {
 		return res.status(404).json({ error: "job not found" });
 	}
@@ -149,7 +176,7 @@ app.get("/api/jobs/:id", (_req, res) => {
 });
 
 app.put("/api/jobs/:id", (_req, res) => {
-	const job = getJobById(_req.params.id);
+	const job = getJobById(_req.params.id, _req.user.id);
 	if (!job) {
 		return res.status(404).json({ error: "job not found" });
 	}
@@ -175,14 +202,14 @@ app.put("/api/jobs/:id", (_req, res) => {
 		UPDATE jobs
 		   SET company = ?, role = ?, status = ?, date_applied = ?, notes = ?
 		 WHERE id = ? AND user_id = ?
-	`).run(nextCompany, nextRole, nextStatus || "Applied", nextDateApplied, nextNotes, job.id, DEV_USER_ID);
+	`).run(nextCompany, nextRole, nextStatus || "Applied", nextDateApplied, nextNotes, job.id, _req.user.id);
 
-	res.json(getJobById(job.id));
+	res.json(getJobById(job.id, _req.user.id));
 });
 
 app.delete("/api/jobs/:id", (_req, res) => {
 	const result = db.prepare("DELETE FROM jobs WHERE id = ? AND user_id = ?")
-		.run(_req.params.id, DEV_USER_ID);
+		.run(_req.params.id, _req.user.id);
 	if (result.changes === 0) {
 		return res.status(404).json({ error: "job not found" });
 	}
@@ -198,7 +225,7 @@ app.get("/api/contacts", (_req, res) => {
 		  LEFT JOIN jobs j ON j.id = c.job_id
 		 WHERE c.user_id = ?
 		 ORDER BY c.created_at DESC, c.id DESC
-	`).all(DEV_USER_ID);
+	`).all(_req.user.id);
 	res.json(contacts);
 });
 
@@ -210,7 +237,7 @@ app.post("/api/contacts", (_req, res) => {
 	}
 
 	if (job_id !== undefined && job_id !== null) {
-		const linkedJob = getJobById(job_id);
+		const linkedJob = getJobById(job_id, _req.user.id);
 		if (!linkedJob) {
 			return res.status(400).json({ error: "job_id must reference an existing job" });
 		}
@@ -220,7 +247,7 @@ app.post("/api/contacts", (_req, res) => {
 		INSERT INTO contacts (user_id, name, title, company, email, linkedin, notes, job_id)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 	`).run(
-		DEV_USER_ID,
+		_req.user.id,
 		String(name).trim(),
 		normalizeNullableText(title),
 		normalizeNullableText(company),
@@ -230,11 +257,11 @@ app.post("/api/contacts", (_req, res) => {
 		job_id ?? null
 	);
 
-	res.status(201).json(getContactById(result.lastInsertRowid));
+	res.status(201).json(getContactById(result.lastInsertRowid, _req.user.id));
 });
 
 app.get("/api/contacts/:id", (_req, res) => {
-	const contact = getContactById(_req.params.id);
+	const contact = getContactById(_req.params.id, _req.user.id);
 	if (!contact) {
 		return res.status(404).json({ error: "contact not found" });
 	}
@@ -242,7 +269,7 @@ app.get("/api/contacts/:id", (_req, res) => {
 });
 
 app.put("/api/contacts/:id", (_req, res) => {
-	const contact = getContactById(_req.params.id);
+	const contact = getContactById(_req.params.id, _req.user.id);
 	if (!contact) {
 		return res.status(404).json({ error: "contact not found" });
 	}
@@ -260,7 +287,7 @@ app.put("/api/contacts/:id", (_req, res) => {
 		return res.status(400).json({ error: "name is required" });
 	}
 	if (nextJobId !== null && nextJobId !== undefined) {
-		const linkedJob = getJobById(nextJobId);
+		const linkedJob = getJobById(nextJobId, _req.user.id);
 		if (!linkedJob) {
 			return res.status(400).json({ error: "job_id must reference an existing job" });
 		}
@@ -279,22 +306,22 @@ app.put("/api/contacts/:id", (_req, res) => {
 		nextNotes,
 		nextJobId ?? null,
 		contact.id,
-		DEV_USER_ID
+		_req.user.id
 	);
 
-	res.json(getContactById(contact.id));
+	res.json(getContactById(contact.id, _req.user.id));
 });
 
 app.delete("/api/contacts/:id", (_req, res) => {
 	const result = db.prepare("DELETE FROM contacts WHERE id = ? AND user_id = ?")
-		.run(_req.params.id, DEV_USER_ID);
+		.run(_req.params.id, _req.user.id);
 	if (result.changes === 0) {
 		return res.status(404).json({ error: "contact not found" });
 	}
 	res.status(204).end();
 });
 
-app.get("/api/skills", (_req, res) => {
+app.get("/api/skills", (req, res) => {
 	const skills = db.prepare(`
 		SELECT s.id, s.name, s.comfort_level,
 		       COUNT(js.job_id) AS demand
@@ -303,7 +330,7 @@ app.get("/api/skills", (_req, res) => {
 		 WHERE s.user_id = ?
 		 GROUP BY s.id
 		 ORDER BY demand DESC, s.name ASC
-	`).all(DEV_USER_ID);
+	`).all(req.user.id);
 	res.json(skills);
 });
 
@@ -319,7 +346,7 @@ app.post("/api/skills", (req, res) => {
 	try {
 		const result = db.prepare(
 			"INSERT INTO skills (user_id, name, comfort_level) VALUES (?, ?, ?)"
-		).run(DEV_USER_ID, String(name).trim(), level);
+		).run(req.user.id, String(name).trim(), level);
 		const skill = db.prepare("SELECT * FROM skills WHERE id = ?").get(result.lastInsertRowid);
 		res.status(201).json(skill);
 	} catch (err) {
@@ -338,7 +365,7 @@ app.get("/api/skills/:id", (req, res) => {
 		  LEFT JOIN job_skills js ON js.skill_id = s.id
 		 WHERE s.id = ? AND s.user_id = ?
 		 GROUP BY s.id
-	`).get(req.params.id, DEV_USER_ID);
+	`).get(req.params.id, req.user.id);
 	if (!skill) {
 		return res.status(404).json({ error: "skill not found" });
 	}
@@ -347,7 +374,7 @@ app.get("/api/skills/:id", (req, res) => {
 
 app.put("/api/skills/:id", (req, res) => {
 	const skill = db.prepare("SELECT * FROM skills WHERE id = ? AND user_id = ?")
-		.get(req.params.id, DEV_USER_ID);
+		.get(req.params.id, req.user.id);
 	if (!skill) {
 		return res.status(404).json({ error: "skill not found" });
 	}
@@ -362,7 +389,7 @@ app.put("/api/skills/:id", (req, res) => {
 	}
 	try {
 		db.prepare("UPDATE skills SET name = ?, comfort_level = ? WHERE id = ? AND user_id = ?")
-			.run(newName, newLevel, skill.id, DEV_USER_ID);
+			.run(newName, newLevel, skill.id, req.user.id);
 	} catch (err) {
 		if (err.code === "SQLITE_CONSTRAINT_UNIQUE") {
 			return res.status(409).json({ error: "skill already exists" });
@@ -374,7 +401,7 @@ app.put("/api/skills/:id", (req, res) => {
 
 app.delete("/api/skills/:id", (req, res) => {
 	const result = db.prepare("DELETE FROM skills WHERE id = ? AND user_id = ?")
-		.run(req.params.id, DEV_USER_ID);
+		.run(req.params.id, req.user.id);
 	if (result.changes === 0) {
 		return res.status(404).json({ error: "skill not found" });
 	}
@@ -387,15 +414,15 @@ app.post("/api/jobs/:id/skills", (req, res) => {
 		return res.status(400).json({ error: "name is required" });
 	}
 	const job = db.prepare("SELECT id FROM jobs WHERE id = ? AND user_id = ?")
-		.get(req.params.id, DEV_USER_ID);
+		.get(req.params.id, req.user.id);
 	if (!job) {
 		return res.status(404).json({ error: "job not found" });
 	}
 	// reuse the skill if the user already has it, otherwise create it, then link
 	db.prepare("INSERT OR IGNORE INTO skills (user_id, name) VALUES (?, ?)")
-		.run(DEV_USER_ID, String(name).trim());
+		.run(req.user.id, String(name).trim());
 	const skill = db.prepare("SELECT * FROM skills WHERE user_id = ? AND name = ?")
-		.get(DEV_USER_ID, String(name).trim());
+		.get(req.user.id, String(name).trim());
 	db.prepare("INSERT OR IGNORE INTO job_skills (job_id, skill_id) VALUES (?, ?)")
 		.run(job.id, skill.id);
 	res.status(201).json(skill);
@@ -403,7 +430,7 @@ app.post("/api/jobs/:id/skills", (req, res) => {
 
 app.delete("/api/jobs/:jobId/skills/:skillId", (req, res) => {
 	const job = db.prepare("SELECT id FROM jobs WHERE id = ? AND user_id = ?")
-		.get(req.params.jobId, DEV_USER_ID);
+		.get(req.params.jobId, req.user.id);
 	if (!job) {
 		return res.status(404).json({ error: "job not found" });
 	}
@@ -423,25 +450,63 @@ app.get("/api/stats", (req, res) => {
 		       COALESCE(SUM(status = 'Applied'), 0) AS applied
 		  FROM jobs
 		 WHERE user_id = ?
-	`).get(DEV_USER_ID);
+	`).get(req.user.id);
 	res.json(stats);
 });
 
-// token middleware
-const authenticateToken = (_req, res, next) => {
-	// get token from header
-	const authHeader = _req.headers['authorization'];
-	const token = authHeader && authHeader.replace("Bearer ", "");
-	if (!token) {
-		return res.status(401).send("Unauthorized. No token provided")
+app.get("/api/profile", (req, res) => {
+	const user = db.prepare("SELECT id, username, created_at FROM users WHERE id = ?")
+		.get(req.user.id);
+	if (!user) {
+		return res.status(404).json({ error: "user not found" });
 	}
-	// verify token
-	const isVerified = jwt.verify(token, ACCESS_TOKEN_SECRET, (err, user) => {
-		if (err) {
-			return res.status(401).send("Token does not match or expired")
+	res.json(user);
+});
+
+app.put("/api/profile", async (req, res) => {
+	const user = db.prepare("SELECT * FROM users WHERE id = ?").get(req.user.id);
+	if (!user) {
+		return res.status(404).json({ error: "user not found" });
+	}
+	const { username, password } = req.body || {};
+	const nextUsername = username === undefined ? user.username : String(username).trim();
+	if (!nextUsername) {
+		return res.status(400).json({ error: "username is required" });
+	}
+	let nextHash = user.password_hash;
+	if (password !== undefined && password !== null && String(password) !== "") {
+		if (String(password).length < 8) {
+			return res.status(400).json({ error: "password must be at least 8 characters" });
 		}
-		_req.user = user
-		next()
+		nextHash = await bcrypt.hash(String(password), 10);
+	}
+	try {
+		db.prepare("UPDATE users SET username = ?, password_hash = ? WHERE id = ?")
+			.run(nextUsername, nextHash, user.id);
+	} catch (err) {
+		if (err.code === "SQLITE_CONSTRAINT_UNIQUE") {
+			return res.status(409).json({ error: "username already taken" });
+		}
+		return res.status(500).json({ error: "server error" });
+	}
+	res.json({ id: user.id, username: nextUsername, created_at: user.created_at });
+});
+
+const createTokens = (user) => {
+	const payload = { id: user.id, username: user.username };
+	const accessToken = jwt.sign(payload, ACCESS_TOKEN_SECRET, { expiresIn: ACCESS_TOKEN_EXPIRATION });
+	const refreshToken = jwt.sign(payload, REFRESH_TOKEN_SECRET, { expiresIn: REFRESH_TOKEN_EXPIRATION });
+	// save refresh token so it survives server restarts and can be revoked on logout
+	db.prepare("INSERT INTO refresh_tokens (token, user_id) VALUES (?, ?)").run(refreshToken, user.id);
+	return { accessToken, refreshToken };
+};
+
+const attachRefreshCookie = (res, refreshToken) => {
+	res.cookie("refreshToken", refreshToken, {
+		httpOnly: true,
+		secure: IS_PRODUCTION,
+		sameSite: "strict",
+		maxAge: Number(REFRESH_TOKEN_MAXAGE)
 	})
 };
 
@@ -449,93 +514,92 @@ app.get("/", (_req, res) => {
 	res.send("Server is running. Test the health status with GET /api/health");
 });
 
-app.get("/api/health", authenticateToken, (_req, res) => {
-	res.json({ status: "ok", message: "Success, the API is running." });
-});
-
-const users = new Map();  // mock sqlite3 table
-const refreshTokens = new Set();  // mock sqlite3 table
-
 app.post("/register", async (_req, res) => {
 	// extract username and password
-	const {username, password} = _req.body;
+	const { username, password } = _req.body || {};
+	const cleanUsername = String(username || "").trim();
+	if (!cleanUsername || !password) {
+		return res.status(400).json({ error: "username and password are required" });
+	}
+	if (String(password).length < 8) {
+		return res.status(400).json({ error: "password must be at least 8 characters" });
+	}
 	// hash pw
-	const passwordHash = await bcrypt.hash(password, 10);
+	const passwordHash = await bcrypt.hash(String(password), 10);
 	// insert into sqlite3
-	var userInsert = {"username": username, "password": passwordHash};
-	users.set(username, userInsert);
+	let result;
+	try {
+		result = db.prepare("INSERT INTO users (username, password_hash) VALUES (?, ?)")
+			.run(cleanUsername, passwordHash);
+	} catch (err) {
+		if (err.code === "SQLITE_CONSTRAINT_UNIQUE") {
+			return res.status(409).json({ error: "username already taken" });
+		}
+		return res.status(500).json({ error: "server error" });
+	}
 	// create tokens
-	const accessToken = jwt.sign({"username": username}, ACCESS_TOKEN_SECRET, { expiresIn: ACCESS_TOKEN_EXPIRATION });
-	const refreshToken = jwt.sign({"username": username}, REFRESH_TOKEN_SECRET, { expiresIn: REFRESH_TOKEN_EXPIRATION });
-	// save refresh token to sqlite3
-	refreshTokens.add(refreshToken)
+	const user = { id: result.lastInsertRowid, username: cleanUsername };
+	const { accessToken, refreshToken } = createTokens(user);
 	// attach the refresh token cookie
-	res.cookie("refreshToken", refreshToken, {
-		httpOnly: true,
-		secure: true,
-		sameSite: "strict",
-		maxAge: REFRESH_TOKEN_MAXAGE
-	})
-	res.status(200).json({ accessToken: accessToken });
+	attachRefreshCookie(res, refreshToken);
+	res.status(200).json({ accessToken: accessToken, username: user.username });
 });
 
 app.post("/login", async (_req, res) => {
 	if (!_req.body) {
-		return res.status(401).send("No login credentials provided");
+		return res.status(400).json({ error: "No login credentials provided" });
 	}
 	// extract username and password
-	const {username, password} = _req.body;
-	// get users from sqlite3
-	if (users.has(username)) {
-		const user = users.get(username)
-		// check hash pw match
-		if (await bcrypt.compare(password, user.password)) {
-			// success. create tokens
-			const accessToken = jwt.sign({"username": username}, ACCESS_TOKEN_SECRET, { expiresIn: ACCESS_TOKEN_EXPIRATION });
-			const refreshToken = jwt.sign({"username": username}, REFRESH_TOKEN_SECRET, { expiresIn: REFRESH_TOKEN_EXPIRATION });
-			// save refresh token to sqlite3
-			refreshTokens.add(refreshToken)
-			// attach the refresh token cookie
-			res.cookie("refreshToken", refreshToken, {
-				httpOnly: true,
-				secure: true,
-				sameSite: "strict",
-				maxAge: REFRESH_TOKEN_MAXAGE
-			})
-			return res.status(200).json({ accessToken: accessToken });
-		} else {
-			return res.status(401).send("Incorrect password. Try again");
-		}
-	} else {
-		return res.status(401).send('Username not found');
+	const { username, password } = _req.body;
+	if (!username || !password) {
+		return res.status(400).json({ error: "username and password are required" });
 	}
+	// get user from sqlite3
+	const user = db.prepare("SELECT * FROM users WHERE username = ?").get(String(username).trim());
+	if (!user) {
+		return res.status(401).json({ error: "incorrect username or password" });
+	}
+	// check hash pw match
+	if (!(await bcrypt.compare(String(password), user.password_hash))) {
+		return res.status(401).json({ error: "incorrect username or password" });
+	}
+	// success. create tokens
+	const { accessToken, refreshToken } = createTokens(user);
+	// attach the refresh token cookie
+	attachRefreshCookie(res, refreshToken);
+	return res.status(200).json({ accessToken: accessToken, username: user.username });
 });
 
 app.get("/logout", (_req, res) => {
 	// extract refresh token
-	var refreshToken = _req.cookies.refreshToken;
+	const refreshToken = _req.cookies.refreshToken;
 	// remove from sqlite3
-	if (refreshTokens.has(refreshToken)) {
-		refreshTokens.delete(refreshToken);
+	if (refreshToken) {
+		db.prepare("DELETE FROM refresh_tokens WHERE token = ?").run(refreshToken);
 	}
 	// clear refresh cookie
 	res.clearCookie("refreshToken");
-	return res.status(200).send("Logged out successfully.")
+	return res.status(200).json({ message: "Logged out successfully." });
 });
 
 app.post("/refresh", (_req, res) => {
 	// extract refresh token
-	var refreshToken = _req.cookies.refreshToken;
-	if (!refreshToken || !refreshTokens.has(refreshToken)) {
-		return res.status(401).send("Missing refresh token. Please re-login.");
+	const refreshToken = _req.cookies.refreshToken;
+	if (!refreshToken) {
+		return res.status(401).json({ error: "Missing refresh token. Please re-login." });
 	}
-	const isVerified = jwt.verify(refreshToken, REFRESH_TOKEN_SECRET, (err, user) => {
+	const stored = db.prepare("SELECT * FROM refresh_tokens WHERE token = ?").get(refreshToken);
+	if (!stored) {
+		return res.status(401).json({ error: "Missing refresh token. Please re-login." });
+	}
+	jwt.verify(refreshToken, REFRESH_TOKEN_SECRET, (err, user) => {
 		if (err) {
-			return res.status(401).send("Refresh token does not match");
+			db.prepare("DELETE FROM refresh_tokens WHERE token = ?").run(refreshToken);
+			return res.status(401).json({ error: "Refresh token does not match" });
 		} else {
 			// create new access token
-			const accessToken = jwt.sign({"username": user.username}, ACCESS_TOKEN_SECRET, { expiresIn: ACCESS_TOKEN_EXPIRATION });
-			return res.status(200).json({ accessToken: accessToken});
+			const accessToken = jwt.sign({ id: user.id, username: user.username }, ACCESS_TOKEN_SECRET, { expiresIn: ACCESS_TOKEN_EXPIRATION });
+			return res.status(200).json({ accessToken: accessToken, username: user.username });
 		}
 	})
 });
