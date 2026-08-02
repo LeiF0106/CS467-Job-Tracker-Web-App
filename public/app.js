@@ -217,6 +217,7 @@ document.addEventListener("DOMContentLoaded", () => {
 	setupProfileDialog();
 	setupAddApplicationDialog();
 	setupEditApplicationDialog();
+	setupApplicationFilter();
 	setupAddSkillDialog();
 	setupManageSkillsDialog();
 	setupEditSkillDialog();
@@ -606,24 +607,73 @@ function closeAllActionMenus() {
 // ======================================================
 
 async function loadDashboard() {
-	await loadApplicationTable("dashboard-application-table");
+	await Promise.all([
+		loadDashboardStats(),
+		loadApplicationTable(
+			"dashboard-application-table",
+			{ limit: 10 }
+		)
+	]);
+}
+
+async function loadDashboardStats() {
+	const totalCount = document.getElementById("total-count");
+	const interviewCount = document.getElementById("interview-count");
+	const offerCount = document.getElementById("offer-count");
+	const appliedCount = document.getElementById("applied-count");
+	if (!totalCount || !interviewCount || !offerCount || !appliedCount) {
+		return;
+	}
+	try {
+		const stats = await api("/api/stats");
+		totalCount.textContent = stats.total;
+		interviewCount.textContent = stats.interviewing;
+		offerCount.textContent = stats.offers;
+		appliedCount.textContent = stats.applied;
+	} catch (error) {
+		console.error("Failed to load dashboard stats:", error);
+	}
 }
 
 async function loadApplications() {
-	await loadApplicationTable("application-table");
+	const activeFilterButton =
+		document.querySelector(".filter-bar button.active");
+	const filter = activeFilterButton?.dataset.filter || "all";
+	await loadApplicationTable(
+		"application-table",
+		{ filter }
+	);
 }
 
-async function loadApplicationTable(tableBodyId) {
+function filterApplications(jobs, filter) {
+	if (filter === "all") return jobs;
+	return jobs.filter(
+		(job) =>
+			job.status.toLowerCase() ===
+			filter.toLowerCase()
+	);
+}
+
+async function loadApplicationTable(tableBodyId, { filter = "all", limit = null } = {}) {
 	const tbody = document.getElementById(tableBodyId);
 	if (!tbody) return;
 	tbody.replaceChildren();
 	try {
 		const jobs = await api("/api/jobs");
-		if (jobs.length === 0) {
-			tbody.append(fullWidthRow("No applications yet — add your first one!"));
+		const filteredJobs = filterApplications(jobs, filter);
+		const jobsToDisplay =
+			limit == null
+				? filteredJobs
+				: filteredJobs.slice(0, limit);
+		if (jobsToDisplay.length === 0) {
+			const message =
+				jobs.length === 0
+					? "No applications yet — add your first one!"
+					: "No applications match this filter.";
+			tbody.append(fullWidthRow(message));
 			return;
 		}
-		for (const job of jobs) {
+		for (const job of jobsToDisplay) {
 			const row = el("tr");
 			row.dataset.applicationId = job.id;
 			row.dataset.applicationCompany = job.company;
@@ -821,6 +871,24 @@ function setupEditApplicationDialog() {
 			console.error("Failed to update application:", error);
 			showError(errorMessage, error.message);
 		}
+	});
+}
+
+function setupApplicationFilter() {
+	const filterBar = document.querySelector(".filter-bar");
+	if (!filterBar) return;
+	filterBar.addEventListener("click", async (event) => {
+		const filterButton = event.target.closest("button[data-filter]");
+		if (!filterButton) return;
+		filterBar
+			.querySelectorAll("button[data-filter]")
+			.forEach((button) => {
+				button.classList.toggle(
+					"active",
+					button === filterButton
+				);
+			});
+		await loadApplications();
 	});
 }
 
