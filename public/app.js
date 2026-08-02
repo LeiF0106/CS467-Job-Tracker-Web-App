@@ -711,8 +711,7 @@ async function loadEditApplicationForm(applicationId) {
 		form.elements.role.value = job.role || "";
 		form.elements.status.value = job.status || "";
 		form.elements.dateApplied.value = job.date_applied || "";
-		// Decide later whether we will use notes in the UI
-		//form.elements.notes.value = job.notes || "";
+		form.elements.notes.value = job.notes || "";
 		return await loadApplicationSkillOptions(dialog, job.skills);
 	} catch (error) {
 		console.error("Failed to load application for edit:", error);
