@@ -1,4 +1,22 @@
+// ======================================================
+// STATE AND CONFIGURATION
+// ======================================================
+
 let ACCESS_TOKEN = null;
+
+// hash routing (#/dashboard) so refresh and back/forward work with no server config
+const ROUTES = {
+	"#/login": { viewId: "view-login", load: null, public: true },
+	"#/register": {viewId: "view-register", load: null, public: true},
+	"#/dashboard": { viewId: "view-dashboard", load: loadDashboard },
+	"#/applications": { viewId: "view-applications", load: loadApplications },
+	"#/skills": { viewId: "view-skills", load: loadSkills },
+	"#/contacts": { viewId: "view-contacts", load: loadContacts },
+};
+
+// ======================================================
+// API AND ROUTING
+// ======================================================
 
 async function api(path, options = {}) {
 	const headers = {
@@ -30,16 +48,6 @@ async function api(path, options = {}) {
 	if (contentType.includes("application/json")) return res.json();
 	return res.text();
 }
-
-// hash routing (#/dashboard) so refresh and back/forward work with no server config
-const ROUTES = {
-	"#/login": { viewId: "view-login", load: null, public: true },
-	"#/register": {viewId: "view-register", load: null, public: true},
-	"#/dashboard": { viewId: "view-dashboard", load: loadDashboard },
-	"#/applications": { viewId: "view-applications", load: loadApplications },
-	"#/skills": { viewId: "view-skills", load: loadSkills },
-	"#/contacts": { viewId: "view-contacts", load: loadContacts },
-};
 
 function renderRoute() {
 	if (!ROUTES[location.hash]) {
@@ -87,44 +95,14 @@ function renderRoute() {
 	if (route.load) route.load();
 }
 
-function resetAuthForm(formId, errorId) {
-	const form = document.getElementById(formId);
-	const errorMessage = document.getElementById(errorId);
-	form?.reset();
-	if (errorMessage) {
-		errorMessage.textContent = "";
-		errorMessage.hidden = true;
-	}
+async function reloadCurrentRoute() {
+	const route = ROUTES[window.location.hash];
+	if (route?.load) await route.load();
 }
 
-function resetPasswordToggle(buttonId, inputId) {
-	const toggleButton = document.getElementById(buttonId);
-	const passwordInput = document.getElementById(inputId);
-	if (!toggleButton || !passwordInput) return;
-	passwordInput.type = "password";
-	toggleButton.classList.remove("password-visible");
-	toggleButton.setAttribute("aria-pressed", "false");
-	toggleButton.setAttribute("aria-label", "Show password");
-}
-
-window.addEventListener("hashchange", renderRoute);
-
-document.addEventListener("DOMContentLoaded", () => {
-	renderRoute();
-	setupLoginForm();
-	setupRegisterForm();
-	setupLogout();
-	setupActionMenus();
-	setupProfileDialog();
-	setupAddApplicationDialog();
-	setupEditApplicationDialog();
-	setupAddSkillDialog();
-	setupManageSkillsDialog();
-	setupEditSkillDialog();
-	setupAddContactDialog();
-	setupEditContactDialog();
-	setupDeleteConfirmDialog();
-});
+// ======================================================
+// SHARED UTILITIES
+// ======================================================
 
 // textContent (not innerHTML) so user-entered data can't inject markup
 function el(tag, text) {
@@ -133,345 +111,12 @@ function el(tag, text) {
 	return node;
 }
 
-async function loadApplicationTable(tableBodyId) {
-	const tbody = document.getElementById(tableBodyId);
-	if (!tbody) return;
-	tbody.replaceChildren();
-	try {
-		const jobs = await api("/api/jobs");
-		if (jobs.length === 0) {
-			tbody.append(fullWidthRow("No applications yet — add your first one!"));
-			return;
-		}
-		for (const job of jobs) {
-			const row = el("tr");
-			row.dataset.applicationId = job.id;
-			row.dataset.applicationCompany = job.company;
-			row.append(
-				el("td", job.company),
-				el("td", job.role),
-				el("td", job.date_applied || "—"),
-				el("td", job.status),
-				el("td", formatSkills(job.skills))
-			);
-			// Action menu column
-			const actionCell = document.createElement("td");
-			actionCell.className = "application-actions";
-			const actionMenu = createActionMenu({
-				ariaLabel: "Open application actions",
-				editClass: "edit-application",
-				deleteClass: "delete-application"
-			});
-			actionCell.append(actionMenu);
-			row.append(actionCell);
-			tbody.append(row);
-		}
-	} catch (err) {
-		tbody.append(fullWidthRow(`Could not load applications: ${err.message}`));
-	}
-}
-
-function createActionMenu({ ariaLabel, editClass, deleteClass }) {
-	const menuContainer = document.createElement("div");
-	menuContainer.className = "action-menu-container";
-	const menuButton = document.createElement("button");
-	menuButton.type = "button";
-	menuButton.className = "action-menu-button";
-	menuButton.setAttribute("aria-label", ariaLabel);
-	menuButton.setAttribute("aria-expanded", "false");
-	menuButton.setAttribute("aria-haspopup", "menu");
-	const menuIcon = document.createElement("span");
-	menuIcon.className = "action-menu-icon";
-	menuIcon.setAttribute("aria-hidden", "true");
-	for (let i = 0; i < 3; i++) {
-		menuIcon.append(document.createElement("span"));
-	}
-	menuButton.append(menuIcon);
-	const menu = document.createElement("div");
-	menu.className = "action-menu";
-	menu.setAttribute("role", "menu");
-	menu.hidden = true;
-	const editButton = document.createElement("button");
-	editButton.type = "button";
-	editButton.className = `action-menu-item ${editClass}`;
-	editButton.setAttribute("role", "menuitem");
-	editButton.append(el("span", "Edit"));
-	const deleteButton = document.createElement("button");
-	deleteButton.type = "button";
-	deleteButton.className =
-		`action-menu-item action-menu-delete ${deleteClass}`;
-	deleteButton.setAttribute("role", "menuitem");
-	deleteButton.append(el("span", "Delete"));
-	menu.append(editButton, deleteButton);
-	menuContainer.append(menuButton, menu);
-	return menuContainer;
-}
-
-async function loadDashboard() {
-	await loadApplicationTable("dashboard-application-table");
-}
-
-async function loadApplications() {
-	await loadApplicationTable("application-table");
-}
-
-async function loadSkills() {
-	const proficiencyList = document.getElementById("skill-proficiency-list");
-	const demandList = document.getElementById("skill-demand-list");
-	if (!proficiencyList || !demandList) return;
-	proficiencyList.replaceChildren();
-	demandList.replaceChildren();
-	try {
-		const skills = await api("/api/skills");
-		const jobs = await api("/api/jobs");
-		if (skills.length === 0) {
-			proficiencyList.append(
-				el("p", "No skills added yet.")
-			);
-			demandList.append(
-				el("p", "No skills added yet.")
-			);
-			return;
-		}
-		renderSkillProficiency(skills);
-		renderSkillDemand(skills, jobs.length);
-	} catch (err) {
-		proficiencyList.append(el("p", `Could not load skills: ${err.message}`));
-		demandList.append(el("p", `Could not load skills: ${err.message}`));
-	}
-}
-
-function renderSkillProficiency(skills) {
-	const container = document.getElementById("skill-proficiency-list");
-	if (!container) return;
-	for (const skill of skills) {
-		const skillItem = document.createElement("div");
-		skillItem.className = "skill-item";
-		const skillLabel = document.createElement("div");
-		skillLabel.className = "skill-label";
-		const skillName = document.createElement("span");
-		skillName.className = "skill-name";
-		skillName.textContent = skill.name;
-		const percentageText = document.createElement("span");
-		percentageText.textContent = `${skill.comfort_level}%`;
-		skillLabel.append(skillName, percentageText);
-		const percentageBar = document.createElement("div");
-		percentageBar.className = "percentage-bar";
-		const percentage = document.createElement("div");
-		percentage.className = "percentage";
-		percentage.style.width = `${skill.comfort_level}%`;
-		percentageBar.append(percentage);
-		skillItem.append(skillLabel, percentageBar);
-		container.append(skillItem);
-	}
-}
-
-function renderSkillDemand(skills, totalApplications) {
-	const container = document.getElementById("skill-demand-list");
-	if (!container) return;
-	for (const skill of skills) {
-		const demandItem = document.createElement("div");
-		demandItem.className = "demand-item";
-		const skillName = document.createElement("span");
-		skillName.className = "demand-skill";
-		skillName.textContent = skill.name;
-		const percentageBar = document.createElement("div");
-		percentageBar.className = "percentage-bar";
-		const percentage = document.createElement("div");
-		percentage.className = "percentage demand-percentage";
-		let demandPercentage = 0;
-		if (totalApplications > 0) {
-			demandPercentage = (skill.demand / totalApplications) * 100;
-		}
-		percentage.style.width = `${demandPercentage}%`;
-		percentageBar.append(percentage);
-		const demandCount = document.createElement("span");
-		demandCount.className = "demand-count";
-		const appText = skill.demand === 1 ? "app" : "apps";
-		demandCount.textContent = `${skill.demand} ${appText}`;
-		demandItem.append(skillName, percentageBar, demandCount);
-		container.append(demandItem);
-	}
-}
-
-async function loadManageSkills() {
-	const container = document.getElementById("manage-skills-list");
-	if (!container) return;
-	container.replaceChildren();
-	try {
-		const skills = await api("/api/skills");
-		if (skills.length === 0) {
-			container.append(
-				fullWidthRow("No skills available.", 3)
-			);
-			return;
-		}
-		for (const skill of skills) {
-			const row = document.createElement("tr");
-			row.dataset.skillId = skill.id;
-			row.dataset.skillName = skill.name;
-			const nameCell = document.createElement("td");
-			nameCell.className = "skill-name-cell";
-			nameCell.textContent = skill.name;
-			const proficiencyCell = document.createElement("td");
-			proficiencyCell.className = "skill-proficiency-cell";
-			const wrapper = document.createElement("div");
-			wrapper.className = "skill-progress-wrapper";
-			const progressBar = document.createElement("div");
-			progressBar.className = "percentage-bar";
-			const percentage = document.createElement("div");
-			percentage.className = "percentage";
-			percentage.style.width = `${skill.comfort_level}%`;
-			const percentageText = document.createElement("span");
-			percentageText.textContent = `${skill.comfort_level}%`;
-			progressBar.append(percentage);
-			wrapper.append(progressBar, percentageText);
-			proficiencyCell.append(wrapper);
-			const actionCell = document.createElement("td");
-			actionCell.className = "skill-actions-cell";
-			const editButton = document.createElement("button");
-			editButton.type = "button";
-			editButton.className = "skill-edit-button edit-skill";
-			editButton.setAttribute("aria-label", `Edit ${skill.name}`);
-			editButton.textContent = "Edit";
-			const deleteButton = document.createElement("button");
-			deleteButton.type = "button";
-			deleteButton.className = "skill-delete-button delete-skill";
-			deleteButton.setAttribute("aria-label", `Delete ${skill.name}`);
-			deleteButton.textContent = "Delete";
-			actionCell.append(editButton, deleteButton);
-			row.append(nameCell, proficiencyCell, actionCell);
-			container.append(row);
-		}
-	} catch (error) {
-		console.error("Failed to load manage skills:", error);
-		container.append(
-			fullWidthRow("Unable to load skills.", 3)
-		);
-	}
-}
-
-async function loadContacts() {
-	const container = document.getElementById("contacts-list");
-	if (!container) return;
-	container.replaceChildren();
-	try {
-		const contacts = await api("/api/contacts");
-		if (contacts.length === 0) {
-			container.append(el("p", "No contacts added yet."));
-			return;
-		}
-		for (const contact of contacts) {
-			container.append(createContactCard(contact));
-		}
-	} catch (err) {
-		container.append(el("p", `Could not load contacts: ${err.message}`));
-	}
-}
-
-function createContactCard(contact) {
-	const card = document.createElement("div");
-	card.className = "card contact-card";
-	card.dataset.contactId = contact.id;
-	card.dataset.contactName = contact.name;
-	const avatar = document.createElement("div");
-	avatar.className = "contact-avatar";
-	avatar.textContent = getInitials(contact.name);
-	const details = document.createElement("div");
-	details.className = "contact-details";
-	const heading = document.createElement("div");
-	heading.className = "contact-heading";
-	const name = document.createElement("span");
-	name.className = "contact-name";
-	name.textContent = contact.name;
-	const role = document.createElement("span");
-	role.className = "contact-role";
-	const roleText = [
-		contact.title,
-		contact.company
-	].filter(Boolean).join(" · ");
-	role.textContent = roleText;
-	heading.append(name, role);
-	const links = document.createElement("div");
-	links.className = "contact-links";
-	if (contact.email) {
-		links.append(el("span", contact.email));
-	}
-	if (contact.linkedin) {
-		const linkedin = document.createElement("a");
-		linkedin.href = normalizeExternalUrl(contact.linkedin);
-		linkedin.textContent = contact.linkedin;
-		linkedin.rel = "noopener noreferrer";
-		linkedin.target = "_blank";
-		links.append(linkedin);
-	}
-	const notes = document.createElement("div");
-	notes.className = "contact-notes";
-	notes.textContent = contact.notes || "";
-	details.append(heading, links, notes);
-	const actionMenu = createActionMenu({
-		ariaLabel: "Open contact actions",
-		editClass: "edit-contact",
-		deleteClass: "delete-contact"
-	});
-	card.append(avatar, details, actionMenu);
-	return card;
-}
-
-function normalizeExternalUrl(url) {
-	if (!url) return "";
-	return /^https?:\/\//i.test(url) ? url : `https://${url}`;
-}
-
-async function loadEditApplicationForm(applicationId) {
-	const dialog = document.getElementById("edit-application-dialog");
-	const form = document.getElementById("edit-application-form");
-	if (!dialog || !form) return false;
-	try {
-		const job = await api(`/api/jobs/${applicationId}`);
-		form.elements.company.value = job.company || "";
-		form.elements.role.value = job.role || "";
-		form.elements.status.value = job.status || "";
-		form.elements.dateApplied.value = job.date_applied || "";
-		// Decide later whether we will use notes in the UI
-		//form.elements.notes.value = job.notes || "";
-		return await loadApplicationSkillOptions(dialog, job.skills);
-	} catch (error) {
-		console.error("Failed to load application for edit:", error);
-		return false;
-	}
-}
-
-async function loadEditSkillForm(skillId) {
-	const form = document.getElementById("edit-skill-form");
-	if (!form) return false;
-	try {
-		const skill = await api(`/api/skills/${skillId}`);
-		form.elements.name.value = skill.name || "";
-		form.elements.comfortLevel.value = skill.comfort_level ?? 0;
-		return true;
-	} catch (error) {
-		console.error("Failed to load skill for edit:", error);
-		return false;
-	}
-}
-
-async function loadEditContactForm(contactId) {
-	const form = document.getElementById("edit-contact-form");
-	if (!form) return false;
-	try {
-		const contact = await api(`/api/contacts/${contactId}`);
-		form.elements.name.value = contact.name || "";
-		form.elements.title.value = contact.title || "";
-		form.elements.company.value = contact.company || "";
-		form.elements.email.value = contact.email || "";
-		form.elements.linkedin.value = contact.linkedin || "";
-		form.elements.notes.value = contact.notes || "";
-		return true;
-	} catch (error) {
-		console.error("Failed to load contact for edit:",  error);
-		return false;
-	}
+function fullWidthRow(message, colSpan = 6) {
+	const row = el("tr");
+	const cell = el("td", message);
+	cell.colSpan = colSpan;
+	row.append(cell);
+	return row;
 }
 
 function getInitials(name) {
@@ -484,19 +129,26 @@ function getInitials(name) {
 		.toUpperCase();
 }
 
-function fullWidthRow(message, colSpan = 6) {
-	const row = el("tr");
-	const cell = el("td", message);
-	cell.colSpan = colSpan;
-	row.append(cell);
-	return row;
-}
-
 function formatSkills(skills) {
 	if (!Array.isArray(skills) || skills.length === 0) {
 		return "—";
 	}
 	return skills.map((skill) => skill.name).join(", ");
+}
+
+function normalizeExternalUrl(url) {
+	if (!url) return "";
+	return /^https?:\/\//i.test(url) ? url : `https://${url}`;
+}
+
+function resetAuthForm(formId, errorId) {
+	const form = document.getElementById(formId);
+	const errorMessage = document.getElementById(errorId);
+	form?.reset();
+	if (errorMessage) {
+		errorMessage.textContent = "";
+		errorMessage.hidden = true;
+	}
 }
 
 function setupPasswordToggle(buttonId, inputId) {
@@ -517,6 +169,56 @@ function setupPasswordToggle(buttonId, inputId) {
 		);
 	});
 }
+
+function resetPasswordToggle(buttonId, inputId) {
+	const toggleButton = document.getElementById(buttonId);
+	const passwordInput = document.getElementById(inputId);
+	if (!toggleButton || !passwordInput) return;
+	passwordInput.type = "password";
+	toggleButton.classList.remove("password-visible");
+	toggleButton.setAttribute("aria-pressed", "false");
+	toggleButton.setAttribute("aria-label", "Show password");
+}
+
+function clearEditTarget(dialog) {
+	delete dialog.dataset.editId;
+}
+
+function clearDeleteTarget(dialog, message) {
+	delete dialog.dataset.deleteType;
+	delete dialog.dataset.deleteId;
+	delete dialog.dataset.deleteDetail;
+	if (message) {
+		message.textContent = "";
+	}
+}
+
+// ======================================================
+// INITIALIZATION
+// ======================================================
+
+window.addEventListener("hashchange", renderRoute);
+
+document.addEventListener("DOMContentLoaded", () => {
+	renderRoute();
+	setupLoginForm();
+	setupRegisterForm();
+	setupLogout();
+	setupActionMenus();
+	setupProfileDialog();
+	setupAddApplicationDialog();
+	setupEditApplicationDialog();
+	setupAddSkillDialog();
+	setupManageSkillsDialog();
+	setupEditSkillDialog();
+	setupAddContactDialog();
+	setupEditContactDialog();
+	setupDeleteConfirmDialog();
+});
+
+// ======================================================
+// AUTHENTICATION AND PROFILE
+// ======================================================
 
 function setupLoginForm() {
 	const form = document.getElementById("login-form");
@@ -616,215 +318,138 @@ function setupLogout() {
 	});
 }
 
-function setupAddApplicationDialog() {
-	const dialog = document.getElementById("add-application-dialog");
-	const form = document.getElementById("add-application-form");
+// ======================================================
+// The current profile dialog is frontend-only.
+// To make it fully functional, the backend should provide:
+//
+// GET /api/me
+// - Protected endpoint
+// - Uses req.user.id from the verified access token
+// - Returns the current user's account information
+// - Expected response:
+//   {
+//     id: 4,
+//     username: "alice",
+//     created_at: "2026-08-01 16:00:00"
+//   }
+//
+// PUT /api/me
+// - Protected endpoint
+// - Uses req.user.id to update the logged-in user
+// - Expected request body:
+//   {
+//     username: "alice2026",
+//     password: "newpassword" // optional
+//   }
+// - If password is omitted or empty, keep the current password
+// - Validate the username and reject duplicate usernames
+// - Hash a new password before storing it
+// - Recommended response:
+//   {
+//     user: {
+//       id: 4,
+//       username: "alice2026",
+//       created_at: "2026-08-01 16:00:00"
+//     },
+//     accessToken: "new-jwt-token"
+//   }
+//
+// A new access token is recommended after changing the
+// username so the JWT contains the updated account data.
+// ======================================================
+function setupProfileDialog() {
+	const dialog = document.querySelector("#profile-dialog");
+	const form = document.querySelector("#profile-form");
 	if (!dialog || !form) return;
-	const openButtons = document.querySelectorAll(".open-add-application");
-	const closeButtons = dialog.querySelectorAll(".close-add-application");
-	openButtons.forEach((openButton) => {
-		openButton.addEventListener("click", async () => {
-			form.reset();
-			dialog.showModal();
-			await loadApplicationSkillOptions(dialog);
-		});
-	});
+	const closeButtons = dialog.querySelectorAll(".close-profile-dialog");
 	closeButtons.forEach((button) => {
 		button.addEventListener("click", () => {
 			dialog.close();
 		});
 	});
-	form.addEventListener("submit", async (event) => {
+	setupPasswordToggle(
+		"toggle-profile-password-button",
+		"profile-password"
+	);
+	setupPasswordToggle(
+		"toggle-profile-confirm-password-button",
+		"profile-confirm-password"
+	);
+	form.addEventListener("submit", (event) => {
 		event.preventDefault();
-		const applicationData = getApplicationFormData(form);
-		const selectedSkills = getSelectedApplicationSkills(dialog);
-		try {
-			const newApplication = await api("/api/jobs", {
-				method: "POST",
-				body: JSON.stringify(applicationData)
-			});
-			await Promise.all(
-				selectedSkills.map((skill) =>
-					api(
-						`/api/jobs/${newApplication.id}/skills`,
-						{
-							method: "POST",
-							body: JSON.stringify({ name: skill.name })
-						}
-					)
-				)
-			);
-			form.reset();
-			dialog.close();
-			await reloadCurrentRoute();
-		} catch (error) {
-			console.error("Failed to add application:", error);
+		const usernameInput = form.querySelector("#profile-username");
+		const passwordInput = form.querySelector("#profile-password");
+		const confirmPasswordInput = form.querySelector("#profile-confirm-password");
+		const errorMessage = form.querySelector("#profile-error");
+		const username = usernameInput.value.trim();
+		const password = passwordInput.value;
+		const confirmPassword = confirmPasswordInput.value;
+		errorMessage.hidden = true;
+		errorMessage.textContent = "";
+		if (!username) {
+			errorMessage.textContent = "Username is required.";
+			errorMessage.hidden = false;
+			usernameInput.focus();
+			return;
 		}
+		if (password !== confirmPassword) {
+			errorMessage.textContent = "Passwords do not match.";
+			errorMessage.hidden = false;
+			confirmPasswordInput.focus();
+			return;
+		}
+		// Temporary preview
+		console.log("Save profile:", {
+			username,
+			changePassword: password.length > 0
+		});
+		// Later:
+		// await updateProfile({
+		//     username,
+		//     password: password || undefined
+		// });
+		dialog.close();
 	});
 }
 
-function getApplicationFormData(form) {
-	const formData = new FormData(form);
-	return {
-		company: formData.get("company")?.trim(),
-		role: formData.get("role")?.trim(),
-		status: formData.get("status"),
-		date_applied: formData.get("dateApplied"),
-		notes: formData.get("notes")?.trim() || ""
-	};
-}
+// ======================================================
+// ACTION MENUS
+// ======================================================
 
-async function reloadCurrentRoute() {
-	const route = ROUTES[window.location.hash];
-	if (route?.load) await route.load();
-}
-
-async function loadApplicationSkillOptions(dialog, selectedSkills = []) {
-	const container = dialog.querySelector("#application-skill-options");
-	if (!container) return false;
-	container.replaceChildren();
-	try {
-		const skills = await api("/api/skills");
-		const selectedSkillIds = new Set(selectedSkills.map((skill) => skill.id));
-		if (skills.length === 0) {
-			container.append(el("p", "No skills available yet."));
-			return true;
-		}
-		skills.forEach((skill) => {
-			const skillOption = document.createElement("button");
-			skillOption.type = "button";
-			skillOption.className = "skill-option";
-			skillOption.dataset.skillId = skill.id;
-			skillOption.dataset.skillName = skill.name;
-			skillOption.textContent = skill.name;
-			skillOption.setAttribute("aria-pressed", String(selectedSkillIds.has(skill.id)));
-			skillOption.addEventListener("click", () => {
-				const isSelected = skillOption.getAttribute("aria-pressed") === "true";
-				skillOption.setAttribute("aria-pressed", String(!isSelected));
-			});
-			container.append(skillOption);
-		});
-		return true;
-	} catch (error) {
-		console.error("Failed to load application skills:", error);
-		container.append(el("p", "Unable to load skills."));
-		return false;
+function createActionMenu({ ariaLabel, editClass, deleteClass }) {
+	const menuContainer = document.createElement("div");
+	menuContainer.className = "action-menu-container";
+	const menuButton = document.createElement("button");
+	menuButton.type = "button";
+	menuButton.className = "action-menu-button";
+	menuButton.setAttribute("aria-label", ariaLabel);
+	menuButton.setAttribute("aria-expanded", "false");
+	menuButton.setAttribute("aria-haspopup", "menu");
+	const menuIcon = document.createElement("span");
+	menuIcon.className = "action-menu-icon";
+	menuIcon.setAttribute("aria-hidden", "true");
+	for (let i = 0; i < 3; i++) {
+		menuIcon.append(document.createElement("span"));
 	}
-}
-
-function getSelectedApplicationSkills(dialog) {
-	return Array.from(
-		dialog.querySelectorAll(".skill-option[aria-pressed='true']")
-	).map((skillOption) => ({
-		id: Number(skillOption.dataset.skillId),
-		name: skillOption.dataset.skillName
-	}));
-}
-
-function setupAddSkillDialog() {
-	const dialog = document.getElementById("add-skill-dialog");
-	const form = document.getElementById("add-skill-form");
-	if (!dialog || !form) return;
-	const openButtons = document.querySelectorAll(".open-add-skill");
-	const closeButtons = dialog.querySelectorAll(".close-add-skill");
-	openButtons.forEach((openButton) => {
-		openButton.addEventListener("click", () => {
-			form.reset();
-			dialog.showModal();
-		});
-	});
-	closeButtons.forEach((button) => {
-		button.addEventListener("click", () => {
-			dialog.close();
-		});
-	});
-	form.addEventListener("submit", async (event) => {
-		event.preventDefault();
-		const skillData = getSkillFormData(form);
-		try {
-			await api("/api/skills", {
-				method: "POST",
-				body: JSON.stringify(skillData)
-			});
-			form.reset();
-			dialog.close();
-			await reloadCurrentRoute();
-			const addApplicationDialog = document.getElementById("add-application-dialog");
-			if (addApplicationDialog?.open) {
-				const selectedSkills = getSelectedApplicationSkills(addApplicationDialog);
-				await loadApplicationSkillOptions(
-					addApplicationDialog,
-					selectedSkills
-				);
-			}
-			const editApplicationDialog = document.getElementById("edit-application-dialog");
-			if (editApplicationDialog?.open) {
-				const selectedSkills = getSelectedApplicationSkills(editApplicationDialog);
-				await loadApplicationSkillOptions(
-					editApplicationDialog,
-					selectedSkills
-				);
-			}
-			const manageSkillsDialog = document.getElementById("manage-skills-dialog");
-			if (manageSkillsDialog?.open) await loadManageSkills();
-		} catch (error) {
-			console.error("Failed to add skill:", error);
-		}
-	});
-}
-
-function getSkillFormData(form) {
-	const formData = new FormData(form);
-	return {
-		name: formData.get("name")?.trim(),
-		comfort_level: Number(formData.get("comfortLevel"))
-	};
-}
-
-function setupAddContactDialog() {
-	const dialog = document.getElementById("add-contact-dialog");
-	const form = document.getElementById("add-contact-form");
-	if (!dialog || !form) return;
-	const openButtons = document.querySelectorAll(".open-add-contact");
-	const closeButtons = dialog.querySelectorAll(".close-add-contact");
-	openButtons.forEach((openButton) => {
-		openButton.addEventListener("click", () => {
-			form.reset();
-			dialog.showModal();
-		});
-	});
-	closeButtons.forEach((button) => {
-		button.addEventListener("click", () => {
-			dialog.close();
-		});
-	});
-	form.addEventListener("submit", async (event) => {
-		event.preventDefault();
-		const contactData = getContactFormData(form);
-		try {
-			await api("/api/contacts", {
-				method: "POST",
-				body: JSON.stringify(contactData)
-			});
-			form.reset();
-			dialog.close();
-			await reloadCurrentRoute();
-		} catch (error) {
-			console.error("Failed to add contact:", error);
-		}
-	});
-}
-
-function getContactFormData(form) {
-	const formData = new FormData(form);
-	return {
-		name: formData.get("name")?.trim(),
-		title: formData.get("title")?.trim() || "",
-		company: formData.get("company")?.trim() || "",
-		email: formData.get("email")?.trim() || "",
-		linkedin: formData.get("linkedin")?.trim() || "",
-		notes: formData.get("notes")?.trim() || ""
-	};
+	menuButton.append(menuIcon);
+	const menu = document.createElement("div");
+	menu.className = "action-menu";
+	menu.setAttribute("role", "menu");
+	menu.hidden = true;
+	const editButton = document.createElement("button");
+	editButton.type = "button";
+	editButton.className = `action-menu-item ${editClass}`;
+	editButton.setAttribute("role", "menuitem");
+	editButton.append(el("span", "Edit"));
+	const deleteButton = document.createElement("button");
+	deleteButton.type = "button";
+	deleteButton.className =
+		`action-menu-item action-menu-delete ${deleteClass}`;
+	deleteButton.setAttribute("role", "menuitem");
+	deleteButton.append(el("span", "Delete"));
+	menu.append(editButton, deleteButton);
+	menuContainer.append(menuButton, menu);
+	return menuContainer;
 }
 
 function setupActionMenus() {
@@ -963,15 +588,6 @@ function setupActionMenus() {
 	});
 }
 
-function updateDeleteConfirmMessage(dialog) {
-	const message = document.getElementById("delete-confirm-message");
-	const type = dialog.dataset.deleteType;
-	const detail = dialog.dataset.deleteDetail;
-	if (message) {
-		message.textContent = `Delete ${type} ${detail}? This cannot be undone.`;
-	}
-}
-
 function closeAllActionMenus() {
 	document.querySelectorAll(".action-menu").forEach((menu) => {
 		menu.hidden = true;
@@ -982,96 +598,171 @@ function closeAllActionMenus() {
 }
 
 // ======================================================
-// The current profile dialog is frontend-only.
-// To make it fully functional, the backend should provide:
-//
-// GET /api/me
-// - Protected endpoint
-// - Uses req.user.id from the verified access token
-// - Returns the current user's account information
-// - Expected response:
-//   {
-//     id: 4,
-//     username: "alice",
-//     created_at: "2026-08-01 16:00:00"
-//   }
-//
-// PUT /api/me
-// - Protected endpoint
-// - Uses req.user.id to update the logged-in user
-// - Expected request body:
-//   {
-//     username: "alice2026",
-//     password: "newpassword" // optional
-//   }
-// - If password is omitted or empty, keep the current password
-// - Validate the username and reject duplicate usernames
-// - Hash a new password before storing it
-// - Recommended response:
-//   {
-//     user: {
-//       id: 4,
-//       username: "alice2026",
-//       created_at: "2026-08-01 16:00:00"
-//     },
-//     accessToken: "new-jwt-token"
-//   }
-//
-// A new access token is recommended after changing the
-// username so the JWT contains the updated account data.
+// APPLICATIONS
 // ======================================================
-function setupProfileDialog() {
-	const dialog = document.querySelector("#profile-dialog");
-	const form = document.querySelector("#profile-form");
+
+async function loadDashboard() {
+	await loadApplicationTable("dashboard-application-table");
+}
+
+async function loadApplications() {
+	await loadApplicationTable("application-table");
+}
+
+async function loadApplicationTable(tableBodyId) {
+	const tbody = document.getElementById(tableBodyId);
+	if (!tbody) return;
+	tbody.replaceChildren();
+	try {
+		const jobs = await api("/api/jobs");
+		if (jobs.length === 0) {
+			tbody.append(fullWidthRow("No applications yet — add your first one!"));
+			return;
+		}
+		for (const job of jobs) {
+			const row = el("tr");
+			row.dataset.applicationId = job.id;
+			row.dataset.applicationCompany = job.company;
+			row.append(
+				el("td", job.company),
+				el("td", job.role),
+				el("td", job.date_applied || "—"),
+				el("td", job.status),
+				el("td", formatSkills(job.skills))
+			);
+			// Action menu column
+			const actionCell = document.createElement("td");
+			actionCell.className = "application-actions";
+			const actionMenu = createActionMenu({
+				ariaLabel: "Open application actions",
+				editClass: "edit-application",
+				deleteClass: "delete-application"
+			});
+			actionCell.append(actionMenu);
+			row.append(actionCell);
+			tbody.append(row);
+		}
+	} catch (err) {
+		tbody.append(fullWidthRow(`Could not load applications: ${err.message}`));
+	}
+}
+
+async function loadEditApplicationForm(applicationId) {
+	const dialog = document.getElementById("edit-application-dialog");
+	const form = document.getElementById("edit-application-form");
+	if (!dialog || !form) return false;
+	try {
+		const job = await api(`/api/jobs/${applicationId}`);
+		form.elements.company.value = job.company || "";
+		form.elements.role.value = job.role || "";
+		form.elements.status.value = job.status || "";
+		form.elements.dateApplied.value = job.date_applied || "";
+		// Decide later whether we will use notes in the UI
+		//form.elements.notes.value = job.notes || "";
+		return await loadApplicationSkillOptions(dialog, job.skills);
+	} catch (error) {
+		console.error("Failed to load application for edit:", error);
+		return false;
+	}
+}
+
+async function loadApplicationSkillOptions(dialog, selectedSkills = []) {
+	const container = dialog.querySelector("#application-skill-options");
+	if (!container) return false;
+	container.replaceChildren();
+	try {
+		const skills = await api("/api/skills");
+		const selectedSkillIds = new Set(selectedSkills.map((skill) => skill.id));
+		if (skills.length === 0) {
+			container.append(el("p", "No skills available yet."));
+			return true;
+		}
+		skills.forEach((skill) => {
+			const skillOption = document.createElement("button");
+			skillOption.type = "button";
+			skillOption.className = "skill-option";
+			skillOption.dataset.skillId = skill.id;
+			skillOption.dataset.skillName = skill.name;
+			skillOption.textContent = skill.name;
+			skillOption.setAttribute("aria-pressed", String(selectedSkillIds.has(skill.id)));
+			skillOption.addEventListener("click", () => {
+				const isSelected = skillOption.getAttribute("aria-pressed") === "true";
+				skillOption.setAttribute("aria-pressed", String(!isSelected));
+			});
+			container.append(skillOption);
+		});
+		return true;
+	} catch (error) {
+		console.error("Failed to load application skills:", error);
+		container.append(el("p", "Unable to load skills."));
+		return false;
+	}
+}
+
+function getApplicationFormData(form) {
+	const formData = new FormData(form);
+	return {
+		company: formData.get("company")?.trim(),
+		role: formData.get("role")?.trim(),
+		status: formData.get("status"),
+		date_applied: formData.get("dateApplied"),
+		notes: formData.get("notes")?.trim() || ""
+	};
+}
+
+function getSelectedApplicationSkills(dialog) {
+	return Array.from(
+		dialog.querySelectorAll(".skill-option[aria-pressed='true']")
+	).map((skillOption) => ({
+		id: Number(skillOption.dataset.skillId),
+		name: skillOption.dataset.skillName
+	}));
+}
+
+function setupAddApplicationDialog() {
+	const dialog = document.getElementById("add-application-dialog");
+	const form = document.getElementById("add-application-form");
 	if (!dialog || !form) return;
-	const closeButtons = dialog.querySelectorAll(".close-profile-dialog");
+	const openButtons = document.querySelectorAll(".open-add-application");
+	const closeButtons = dialog.querySelectorAll(".close-add-application");
+	openButtons.forEach((openButton) => {
+		openButton.addEventListener("click", async () => {
+			form.reset();
+			dialog.showModal();
+			await loadApplicationSkillOptions(dialog);
+		});
+	});
 	closeButtons.forEach((button) => {
 		button.addEventListener("click", () => {
 			dialog.close();
 		});
 	});
-	setupPasswordToggle(
-		"toggle-profile-password-button",
-		"profile-password"
-	);
-	setupPasswordToggle(
-		"toggle-profile-confirm-password-button",
-		"profile-confirm-password"
-	);
-	form.addEventListener("submit", (event) => {
+	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
-		const usernameInput = form.querySelector("#profile-username");
-		const passwordInput = form.querySelector("#profile-password");
-		const confirmPasswordInput = form.querySelector("#profile-confirm-password");
-		const errorMessage = form.querySelector("#profile-error");
-		const username = usernameInput.value.trim();
-		const password = passwordInput.value;
-		const confirmPassword = confirmPasswordInput.value;
-		errorMessage.hidden = true;
-		errorMessage.textContent = "";
-		if (!username) {
-			errorMessage.textContent = "Username is required.";
-			errorMessage.hidden = false;
-			usernameInput.focus();
-			return;
+		const applicationData = getApplicationFormData(form);
+		const selectedSkills = getSelectedApplicationSkills(dialog);
+		try {
+			const newApplication = await api("/api/jobs", {
+				method: "POST",
+				body: JSON.stringify(applicationData)
+			});
+			await Promise.all(
+				selectedSkills.map((skill) =>
+					api(
+						`/api/jobs/${newApplication.id}/skills`,
+						{
+							method: "POST",
+							body: JSON.stringify({ name: skill.name })
+						}
+					)
+				)
+			);
+			form.reset();
+			dialog.close();
+			await reloadCurrentRoute();
+		} catch (error) {
+			console.error("Failed to add application:", error);
 		}
-		if (password !== confirmPassword) {
-			errorMessage.textContent = "Passwords do not match.";
-			errorMessage.hidden = false;
-			confirmPasswordInput.focus();
-			return;
-		}
-		// Temporary preview
-		console.log("Save profile:", {
-			username,
-			changePassword: password.length > 0
-		});
-		// Later:
-		// await updateProfile({
-		//     username,
-		//     password: password || undefined
-		// });
-		dialog.close();
 	});
 }
 
@@ -1116,99 +807,218 @@ function setupEditApplicationDialog() {
 	});
 }
 
-function setupEditContactDialog() {
-	const dialog = document.getElementById("edit-contact-dialog");
-	const form = document.getElementById("edit-contact-form");
-	if (!dialog || !form) return;
-	const closeButtons = dialog.querySelectorAll(".close-edit-contact");
-	closeButtons.forEach((button) => {
-		button.addEventListener("click", () => {
-			dialog.close();
-		});
-	});
-	dialog.addEventListener("close", () => {
-		clearEditTarget(dialog);
-	});
-	form.addEventListener("submit", async (event) => {
-		event.preventDefault();
-		const contactId = dialog.dataset.editId;
-		if (!contactId) {
-			console.error("Missing contact id");
+// ======================================================
+// SKILLS
+// ======================================================
+
+async function loadSkills() {
+	const proficiencyList = document.getElementById("skill-proficiency-list");
+	const demandList = document.getElementById("skill-demand-list");
+	if (!proficiencyList || !demandList) return;
+	proficiencyList.replaceChildren();
+	demandList.replaceChildren();
+	try {
+		const skills = await api("/api/skills");
+		const jobs = await api("/api/jobs");
+		if (skills.length === 0) {
+			proficiencyList.append(
+				el("p", "No skills added yet.")
+			);
+			demandList.append(
+				el("p", "No skills added yet.")
+			);
 			return;
 		}
-		const contactData = getContactFormData(form);
-		try {
-			await api(`/api/contacts/${contactId}`, {
-				method: "PUT",
-				body: JSON.stringify(contactData)
-			});
-			dialog.close();
-			await reloadCurrentRoute();
-		} catch (error) {
-			console.error("Failed to update contact:", error);
+		renderSkillProficiency(skills);
+		renderSkillDemand(skills, jobs.length);
+	} catch (err) {
+		proficiencyList.append(el("p", `Could not load skills: ${err.message}`));
+		demandList.append(el("p", `Could not load skills: ${err.message}`));
+	}
+}
+
+function renderSkillProficiency(skills) {
+	const container = document.getElementById("skill-proficiency-list");
+	if (!container) return;
+	for (const skill of skills) {
+		const skillItem = document.createElement("div");
+		skillItem.className = "skill-item";
+		const skillLabel = document.createElement("div");
+		skillLabel.className = "skill-label";
+		const skillName = document.createElement("span");
+		skillName.className = "skill-name";
+		skillName.textContent = skill.name;
+		const percentageText = document.createElement("span");
+		percentageText.textContent = `${skill.comfort_level}%`;
+		skillLabel.append(skillName, percentageText);
+		const percentageBar = document.createElement("div");
+		percentageBar.className = "percentage-bar";
+		const percentage = document.createElement("div");
+		percentage.className = "percentage";
+		percentage.style.width = `${skill.comfort_level}%`;
+		percentageBar.append(percentage);
+		skillItem.append(skillLabel, percentageBar);
+		container.append(skillItem);
+	}
+}
+
+function renderSkillDemand(skills, totalApplications) {
+	const container = document.getElementById("skill-demand-list");
+	if (!container) return;
+	for (const skill of skills) {
+		const demandItem = document.createElement("div");
+		demandItem.className = "demand-item";
+		const skillName = document.createElement("span");
+		skillName.className = "demand-skill";
+		skillName.textContent = skill.name;
+		const percentageBar = document.createElement("div");
+		percentageBar.className = "percentage-bar";
+		const percentage = document.createElement("div");
+		percentage.className = "percentage demand-percentage";
+		let demandPercentage = 0;
+		if (totalApplications > 0) {
+			demandPercentage = (skill.demand / totalApplications) * 100;
 		}
-	});
+		percentage.style.width = `${demandPercentage}%`;
+		percentageBar.append(percentage);
+		const demandCount = document.createElement("span");
+		demandCount.className = "demand-count";
+		const appText = skill.demand === 1 ? "app" : "apps";
+		demandCount.textContent = `${skill.demand} ${appText}`;
+		demandItem.append(skillName, percentageBar, demandCount);
+		container.append(demandItem);
+	}
 }
 
-function clearEditTarget(dialog) {
-	delete dialog.dataset.editId;
+async function loadManageSkills() {
+	const container = document.getElementById("manage-skills-list");
+	if (!container) return;
+	container.replaceChildren();
+	try {
+		const skills = await api("/api/skills");
+		if (skills.length === 0) {
+			container.append(
+				fullWidthRow("No skills available.", 3)
+			);
+			return;
+		}
+		for (const skill of skills) {
+			const row = document.createElement("tr");
+			row.dataset.skillId = skill.id;
+			row.dataset.skillName = skill.name;
+			const nameCell = document.createElement("td");
+			nameCell.className = "skill-name-cell";
+			nameCell.textContent = skill.name;
+			const proficiencyCell = document.createElement("td");
+			proficiencyCell.className = "skill-proficiency-cell";
+			const wrapper = document.createElement("div");
+			wrapper.className = "skill-progress-wrapper";
+			const progressBar = document.createElement("div");
+			progressBar.className = "percentage-bar";
+			const percentage = document.createElement("div");
+			percentage.className = "percentage";
+			percentage.style.width = `${skill.comfort_level}%`;
+			const percentageText = document.createElement("span");
+			percentageText.textContent = `${skill.comfort_level}%`;
+			progressBar.append(percentage);
+			wrapper.append(progressBar, percentageText);
+			proficiencyCell.append(wrapper);
+			const actionCell = document.createElement("td");
+			actionCell.className = "skill-actions-cell";
+			const editButton = document.createElement("button");
+			editButton.type = "button";
+			editButton.className = "skill-edit-button edit-skill";
+			editButton.setAttribute("aria-label", `Edit ${skill.name}`);
+			editButton.textContent = "Edit";
+			const deleteButton = document.createElement("button");
+			deleteButton.type = "button";
+			deleteButton.className = "skill-delete-button delete-skill";
+			deleteButton.setAttribute("aria-label", `Delete ${skill.name}`);
+			deleteButton.textContent = "Delete";
+			actionCell.append(editButton, deleteButton);
+			row.append(nameCell, proficiencyCell, actionCell);
+			container.append(row);
+		}
+	} catch (error) {
+		console.error("Failed to load manage skills:", error);
+		container.append(
+			fullWidthRow("Unable to load skills.", 3)
+		);
+	}
 }
 
-function setupDeleteConfirmDialog() {
-	const dialog = document.getElementById("delete-confirm-dialog");
-	const form = document.getElementById("delete-confirm-form");
+async function loadEditSkillForm(skillId) {
+	const form = document.getElementById("edit-skill-form");
+	if (!form) return false;
+	try {
+		const skill = await api(`/api/skills/${skillId}`);
+		form.elements.name.value = skill.name || "";
+		form.elements.comfortLevel.value = skill.comfort_level ?? 0;
+		return true;
+	} catch (error) {
+		console.error("Failed to load skill for edit:", error);
+		return false;
+	}
+}
+
+function getSkillFormData(form) {
+	const formData = new FormData(form);
+	return {
+		name: formData.get("name")?.trim(),
+		comfort_level: Number(formData.get("comfortLevel"))
+	};
+}
+
+function setupAddSkillDialog() {
+	const dialog = document.getElementById("add-skill-dialog");
+	const form = document.getElementById("add-skill-form");
 	if (!dialog || !form) return;
-	const message = document.getElementById("delete-confirm-message");
-	const closeButtons = dialog.querySelectorAll(".close-delete-confirm");
+	const openButtons = document.querySelectorAll(".open-add-skill");
+	const closeButtons = dialog.querySelectorAll(".close-add-skill");
+	openButtons.forEach((openButton) => {
+		openButton.addEventListener("click", () => {
+			form.reset();
+			dialog.showModal();
+		});
+	});
 	closeButtons.forEach((button) => {
 		button.addEventListener("click", () => {
 			dialog.close();
 		});
 	});
-	dialog.addEventListener("close", () => {
-		clearDeleteTarget(dialog, message);
-	});
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
-		const deleteType = dialog.dataset.deleteType;
-		const deleteId = dialog.dataset.deleteId;
+		const skillData = getSkillFormData(form);
 		try {
-			if (deleteType === "application") {
-				await api(`/api/jobs/${deleteId}`, {
-					method: "DELETE"
-				});
-			} else if (deleteType === "contact") {
-				await api(`/api/contacts/${deleteId}`, {
-					method: "DELETE"
-				});
-			} else if (deleteType === "skill") {
-				await api(`/api/skills/${deleteId}`, {
-					method: "DELETE"
-				});
-			} else {
-				throw new Error("Unknown delete type.");
-			}
+			await api("/api/skills", {
+				method: "POST",
+				body: JSON.stringify(skillData)
+			});
+			form.reset();
 			dialog.close();
 			await reloadCurrentRoute();
-			if (
-				deleteType === "skill" &&
-				document.getElementById("manage-skills-dialog")?.open
-			) {
-				await loadManageSkills();
+			const addApplicationDialog = document.getElementById("add-application-dialog");
+			if (addApplicationDialog?.open) {
+				const selectedSkills = getSelectedApplicationSkills(addApplicationDialog);
+				await loadApplicationSkillOptions(
+					addApplicationDialog,
+					selectedSkills
+				);
 			}
+			const editApplicationDialog = document.getElementById("edit-application-dialog");
+			if (editApplicationDialog?.open) {
+				const selectedSkills = getSelectedApplicationSkills(editApplicationDialog);
+				await loadApplicationSkillOptions(
+					editApplicationDialog,
+					selectedSkills
+				);
+			}
+			const manageSkillsDialog = document.getElementById("manage-skills-dialog");
+			if (manageSkillsDialog?.open) await loadManageSkills();
 		} catch (error) {
-			console.error("Failed to delete:", error);
+			console.error("Failed to add skill:", error);
 		}
 	});
-}
-
-function clearDeleteTarget(dialog, message) {
-	delete dialog.dataset.deleteType;
-	delete dialog.dataset.deleteId;
-	delete dialog.dataset.deleteDetail;
-	if (message) {
-		message.textContent = "";
-	}
 }
 
 function setupManageSkillsDialog() {
@@ -1255,6 +1065,237 @@ function setupEditSkillDialog() {
 			}
 		} catch (error) {
 			console.error("Failed to update skill:", error);
+		}
+	});
+}
+
+// ======================================================
+// CONTACTS
+// ======================================================
+
+
+async function loadContacts() {
+	const container = document.getElementById("contacts-list");
+	if (!container) return;
+	container.replaceChildren();
+	try {
+		const contacts = await api("/api/contacts");
+		if (contacts.length === 0) {
+			container.append(el("p", "No contacts added yet."));
+			return;
+		}
+		for (const contact of contacts) {
+			container.append(createContactCard(contact));
+		}
+	} catch (err) {
+		container.append(el("p", `Could not load contacts: ${err.message}`));
+	}
+}
+
+function createContactCard(contact) {
+	const card = document.createElement("div");
+	card.className = "card contact-card";
+	card.dataset.contactId = contact.id;
+	card.dataset.contactName = contact.name;
+	const avatar = document.createElement("div");
+	avatar.className = "contact-avatar";
+	avatar.textContent = getInitials(contact.name);
+	const details = document.createElement("div");
+	details.className = "contact-details";
+	const heading = document.createElement("div");
+	heading.className = "contact-heading";
+	const name = document.createElement("span");
+	name.className = "contact-name";
+	name.textContent = contact.name;
+	const role = document.createElement("span");
+	role.className = "contact-role";
+	const roleText = [
+		contact.title,
+		contact.company
+	].filter(Boolean).join(" · ");
+	role.textContent = roleText;
+	heading.append(name, role);
+	const links = document.createElement("div");
+	links.className = "contact-links";
+	if (contact.email) {
+		links.append(el("span", contact.email));
+	}
+	if (contact.linkedin) {
+		const linkedin = document.createElement("a");
+		linkedin.href = normalizeExternalUrl(contact.linkedin);
+		linkedin.textContent = contact.linkedin;
+		linkedin.rel = "noopener noreferrer";
+		linkedin.target = "_blank";
+		links.append(linkedin);
+	}
+	const notes = document.createElement("div");
+	notes.className = "contact-notes";
+	notes.textContent = contact.notes || "";
+	details.append(heading, links, notes);
+	const actionMenu = createActionMenu({
+		ariaLabel: "Open contact actions",
+		editClass: "edit-contact",
+		deleteClass: "delete-contact"
+	});
+	card.append(avatar, details, actionMenu);
+	return card;
+}
+
+async function loadEditContactForm(contactId) {
+	const form = document.getElementById("edit-contact-form");
+	if (!form) return false;
+	try {
+		const contact = await api(`/api/contacts/${contactId}`);
+		form.elements.name.value = contact.name || "";
+		form.elements.title.value = contact.title || "";
+		form.elements.company.value = contact.company || "";
+		form.elements.email.value = contact.email || "";
+		form.elements.linkedin.value = contact.linkedin || "";
+		form.elements.notes.value = contact.notes || "";
+		return true;
+	} catch (error) {
+		console.error("Failed to load contact for edit:",  error);
+		return false;
+	}
+}
+
+function getContactFormData(form) {
+	const formData = new FormData(form);
+	return {
+		name: formData.get("name")?.trim(),
+		title: formData.get("title")?.trim() || "",
+		company: formData.get("company")?.trim() || "",
+		email: formData.get("email")?.trim() || "",
+		linkedin: formData.get("linkedin")?.trim() || "",
+		notes: formData.get("notes")?.trim() || ""
+	};
+}
+
+function setupAddContactDialog() {
+	const dialog = document.getElementById("add-contact-dialog");
+	const form = document.getElementById("add-contact-form");
+	if (!dialog || !form) return;
+	const openButtons = document.querySelectorAll(".open-add-contact");
+	const closeButtons = dialog.querySelectorAll(".close-add-contact");
+	openButtons.forEach((openButton) => {
+		openButton.addEventListener("click", () => {
+			form.reset();
+			dialog.showModal();
+		});
+	});
+	closeButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			dialog.close();
+		});
+	});
+	form.addEventListener("submit", async (event) => {
+		event.preventDefault();
+		const contactData = getContactFormData(form);
+		try {
+			await api("/api/contacts", {
+				method: "POST",
+				body: JSON.stringify(contactData)
+			});
+			form.reset();
+			dialog.close();
+			await reloadCurrentRoute();
+		} catch (error) {
+			console.error("Failed to add contact:", error);
+		}
+	});
+}
+
+function setupEditContactDialog() {
+	const dialog = document.getElementById("edit-contact-dialog");
+	const form = document.getElementById("edit-contact-form");
+	if (!dialog || !form) return;
+	const closeButtons = dialog.querySelectorAll(".close-edit-contact");
+	closeButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			dialog.close();
+		});
+	});
+	dialog.addEventListener("close", () => {
+		clearEditTarget(dialog);
+	});
+	form.addEventListener("submit", async (event) => {
+		event.preventDefault();
+		const contactId = dialog.dataset.editId;
+		if (!contactId) {
+			console.error("Missing contact id");
+			return;
+		}
+		const contactData = getContactFormData(form);
+		try {
+			await api(`/api/contacts/${contactId}`, {
+				method: "PUT",
+				body: JSON.stringify(contactData)
+			});
+			dialog.close();
+			await reloadCurrentRoute();
+		} catch (error) {
+			console.error("Failed to update contact:", error);
+		}
+	});
+}
+
+// ======================================================
+// DELETE CONFIRMATION
+// ======================================================
+
+function updateDeleteConfirmMessage(dialog) {
+	const message = document.getElementById("delete-confirm-message");
+	const type = dialog.dataset.deleteType;
+	const detail = dialog.dataset.deleteDetail;
+	if (message) {
+		message.textContent = `Delete ${type} ${detail}? This cannot be undone.`;
+	}
+}
+
+function setupDeleteConfirmDialog() {
+	const dialog = document.getElementById("delete-confirm-dialog");
+	const form = document.getElementById("delete-confirm-form");
+	if (!dialog || !form) return;
+	const message = document.getElementById("delete-confirm-message");
+	const closeButtons = dialog.querySelectorAll(".close-delete-confirm");
+	closeButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			dialog.close();
+		});
+	});
+	dialog.addEventListener("close", () => {
+		clearDeleteTarget(dialog, message);
+	});
+	form.addEventListener("submit", async (event) => {
+		event.preventDefault();
+		const deleteType = dialog.dataset.deleteType;
+		const deleteId = dialog.dataset.deleteId;
+		try {
+			if (deleteType === "application") {
+				await api(`/api/jobs/${deleteId}`, {
+					method: "DELETE"
+				});
+			} else if (deleteType === "contact") {
+				await api(`/api/contacts/${deleteId}`, {
+					method: "DELETE"
+				});
+			} else if (deleteType === "skill") {
+				await api(`/api/skills/${deleteId}`, {
+					method: "DELETE"
+				});
+			} else {
+				throw new Error("Unknown delete type.");
+			}
+			dialog.close();
+			await reloadCurrentRoute();
+			if (
+				deleteType === "skill" &&
+				document.getElementById("manage-skills-dialog")?.open
+			) {
+				await loadManageSkills();
+			}
+		} catch (error) {
+			console.error("Failed to delete:", error);
 		}
 	});
 }
