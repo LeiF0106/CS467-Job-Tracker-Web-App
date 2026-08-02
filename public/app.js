@@ -671,7 +671,7 @@ async function loadEditApplicationForm(applicationId) {
 }
 
 async function loadApplicationSkillOptions(dialog, selectedSkills = []) {
-	const container = dialog.querySelector("#application-skill-options");
+	const container = dialog.querySelector(".skill-options");
 	if (!container) return false;
 	container.replaceChildren();
 	try {
