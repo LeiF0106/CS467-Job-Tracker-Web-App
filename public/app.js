@@ -1332,7 +1332,27 @@ function createContactCard(contact) {
 	const notes = document.createElement("div");
 	notes.className = "contact-notes";
 	notes.textContent = contact.notes || "";
+	const application = document.createElement("div");
+	application.className = "contact-application";
+	if (contact.job_company || contact.job_role) {
+		const label = document.createElement("span");
+		label.className = "contact-application-label";
+		label.textContent = "Linked Application:";
+		const value = document.createElement("span");
+		value.className = "contact-application-value";
+		value.textContent = [
+			contact.job_role,
+			contact.job_company
+		]
+			.filter(Boolean)
+			.join(" · ");
+
+		application.append(label, value);
+	}
 	details.append(heading, links, notes);
+	if (contact.job_company || contact.job_role) {
+		details.append(application);
+	}
 	const actionMenu = createActionMenu({
 		ariaLabel: "Open contact actions",
 		editClass: "edit-contact",
@@ -1343,8 +1363,9 @@ function createContactCard(contact) {
 }
 
 async function loadEditContactForm(contactId) {
+	const dialog = document.getElementById("edit-contact-dialog");
 	const form = document.getElementById("edit-contact-form");
-	if (!form) return false;
+	if (!dialog || !form) return false;
 	try {
 		const contact = await api(`/api/contacts/${contactId}`);
 		form.elements.name.value = contact.name || "";
@@ -1353,10 +1374,29 @@ async function loadEditContactForm(contactId) {
 		form.elements.email.value = contact.email || "";
 		form.elements.linkedin.value = contact.linkedin || "";
 		form.elements.notes.value = contact.notes || "";
+		await loadContactJobOptions(dialog, contact.job_id);
 		return true;
 	} catch (error) {
 		console.error("Failed to load contact for edit:",  error);
 		return false;
+	}
+}
+
+async function loadContactJobOptions(dialog, selectedJobId = null) {
+	const select = dialog.querySelector("select[name='job_id']");
+	if (!select) return;
+	try {
+		const jobs = await api("/api/jobs");
+		select.innerHTML = `<option value="">No associated application</option>`;
+		jobs.forEach((job) => {
+			const option = document.createElement("option");
+			option.value = job.id;
+			option.textContent = `${job.company} - ${job.role} (${job.status})`;
+			if (String(job.id) === String(selectedJobId)) option.selected = true;
+			select.appendChild(option);
+		});
+	} catch (error) {
+		console.error("Failed to load contact job options:", error);
 	}
 }
 
@@ -1368,7 +1408,8 @@ function getContactFormData(form) {
 		company: formData.get("company")?.trim() || "",
 		email: formData.get("email")?.trim() || "",
 		linkedin: formData.get("linkedin")?.trim() || "",
-		notes: formData.get("notes")?.trim() || ""
+		notes: formData.get("notes")?.trim() || "",
+		job_id: formData.get("job_id") || null
 	};
 }
 
@@ -1380,9 +1421,10 @@ function setupAddContactDialog() {
 	const closeButtons = dialog.querySelectorAll(".close-add-contact");
 	const errorMessage = dialog.querySelector("#add-contact-error");
 	openButtons.forEach((openButton) => {
-		openButton.addEventListener("click", () => {
+		openButton.addEventListener("click", async () => {
 			form.reset();
 			clearError(errorMessage);
+			await loadContactJobOptions(dialog);
 			dialog.showModal();
 		});
 	});

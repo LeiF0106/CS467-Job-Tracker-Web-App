@@ -809,6 +809,23 @@ td{
     line-height: 1.5;
 }
 
+.contact-application{
+    margin-top: 10px;
+    color: #666;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.contact-application-label{
+    color: #777;
+    font-weight: 500;
+    margin-right: 4px;
+}
+
+.contact-application-value{
+    color: #444;
+}
+
 /* Modal Dialog */
 
 .modal-dialog{
