@@ -145,10 +145,7 @@ function resetAuthForm(formId, errorId) {
 	const form = document.getElementById(formId);
 	const errorMessage = document.getElementById(errorId);
 	form?.reset();
-	if (errorMessage) {
-		errorMessage.textContent = "";
-		errorMessage.hidden = true;
-	}
+	clearError(errorMessage);
 }
 
 function setupPasswordToggle(buttonId, inputId) {
@@ -193,6 +190,18 @@ function clearDeleteTarget(dialog, message) {
 	}
 }
 
+function clearError(errorElement) {
+	if (!errorElement) return;
+	errorElement.textContent = "";
+	errorElement.hidden = true;
+}
+
+function showError(errorElement, message) {
+	if (!errorElement) return;
+	errorElement.textContent = message;
+	errorElement.hidden = false;
+}
+
 // ======================================================
 // INITIALIZATION
 // ======================================================
@@ -233,8 +242,7 @@ function setupLoginForm() {
 		const formData = new FormData(form);
 		const username = formData.get("username")?.trim();
 		const password = formData.get("password");
-		errorMessage.textContent = "";
-		errorMessage.hidden = true;
+		clearError(errorMessage);
 		try {
 			const result = await api("/login", {
 				method: "POST",
@@ -248,8 +256,7 @@ function setupLoginForm() {
 			);
 			window.location.hash = "#/dashboard";
 		} catch (error) {
-			errorMessage.textContent = error.message;
-			errorMessage.hidden = false;
+			showError(errorMessage, error.message);
 		}
 	});
 }
@@ -272,11 +279,9 @@ function setupRegisterForm() {
 		const username = formData.get("username")?.trim();
 		const password = formData.get("password");
 		const confirmPassword = formData.get("confirmPassword");
-		errorMessage.textContent = "";
-		errorMessage.hidden = true;
+		clearError(errorMessage);
 		if (password !== confirmPassword) {
-			errorMessage.textContent = "Passwords do not match.";
-			errorMessage.hidden = false;
+			showError(errorMessage, "Passwords do not match.");
 			return;
 		}
 		try {
@@ -296,8 +301,7 @@ function setupRegisterForm() {
 			);
 			window.location.hash = "#/dashboard";
 		} catch (error) {
-			errorMessage.textContent = error.message;
-			errorMessage.hidden = false;
+			showError(errorMessage, error.message);
 		}
 	});
 }
@@ -362,6 +366,7 @@ function setupProfileDialog() {
 	const form = document.querySelector("#profile-form");
 	if (!dialog || !form) return;
 	const closeButtons = dialog.querySelectorAll(".close-profile-dialog");
+	const errorMessage = form.querySelector("#profile-error");
 	closeButtons.forEach((button) => {
 		button.addEventListener("click", () => {
 			dialog.close();
@@ -375,26 +380,25 @@ function setupProfileDialog() {
 		"toggle-profile-confirm-password-button",
 		"profile-confirm-password"
 	);
+	dialog.addEventListener("close", () => {
+		clearError(errorMessage);
+	});
 	form.addEventListener("submit", (event) => {
 		event.preventDefault();
+		clearError(errorMessage);
 		const usernameInput = form.querySelector("#profile-username");
 		const passwordInput = form.querySelector("#profile-password");
 		const confirmPasswordInput = form.querySelector("#profile-confirm-password");
-		const errorMessage = form.querySelector("#profile-error");
 		const username = usernameInput.value.trim();
 		const password = passwordInput.value;
 		const confirmPassword = confirmPasswordInput.value;
-		errorMessage.hidden = true;
-		errorMessage.textContent = "";
 		if (!username) {
-			errorMessage.textContent = "Username is required.";
-			errorMessage.hidden = false;
+			showError(errorMessage, "Username is required.");
 			usernameInput.focus();
 			return;
 		}
 		if (password !== confirmPassword) {
-			errorMessage.textContent = "Passwords do not match.";
-			errorMessage.hidden = false;
+			showError(errorMessage, "Passwords do not match.");
 			confirmPasswordInput.focus();
 			return;
 		}
@@ -725,11 +729,15 @@ function setupAddApplicationDialog() {
 	if (!dialog || !form) return;
 	const openButtons = document.querySelectorAll(".open-add-application");
 	const closeButtons = dialog.querySelectorAll(".close-add-application");
+	const errorMessage = dialog.querySelector("#add-application-error");
 	openButtons.forEach((openButton) => {
 		openButton.addEventListener("click", async () => {
 			form.reset();
+			clearError(errorMessage);
 			dialog.showModal();
-			await loadApplicationSkillOptions(dialog);
+			if (!await loadApplicationSkillOptions(dialog)) {
+				showError(errorMessage, "Could not load available skills.");
+			}
 		});
 	});
 	closeButtons.forEach((button) => {
@@ -737,8 +745,12 @@ function setupAddApplicationDialog() {
 			dialog.close();
 		});
 	});
+	dialog.addEventListener("close", () => {
+		clearError(errorMessage);
+	});
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
+		clearError(errorMessage);
 		const applicationData = getApplicationFormData(form);
 		const selectedSkills = getSelectedApplicationSkills(dialog);
 		try {
@@ -762,6 +774,7 @@ function setupAddApplicationDialog() {
 			await reloadCurrentRoute();
 		} catch (error) {
 			console.error("Failed to add application:", error);
+			showError(errorMessage, error.message);
 		}
 	});
 }
@@ -771,6 +784,7 @@ function setupEditApplicationDialog() {
 	const form = document.getElementById("edit-application-form");
 	if (!dialog || !form) return;
 	const closeButtons = dialog.querySelectorAll(".close-edit-application");
+	const errorMessage = dialog.querySelector("#edit-application-error");
 	closeButtons.forEach((button) => {
 		button.addEventListener("click", () => {
 			dialog.close();
@@ -778,9 +792,11 @@ function setupEditApplicationDialog() {
 	});
 	dialog.addEventListener("close", () => {
 		clearEditTarget(dialog);
+		clearError(errorMessage);
 	});
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
+		clearError(errorMessage);
 		const applicationId = dialog.dataset.editId;
 		if (!applicationId) {
 			console.error("Missing application id");
@@ -803,6 +819,7 @@ function setupEditApplicationDialog() {
 			await reloadCurrentRoute();
 		} catch (error) {
 			console.error("Failed to update application:", error);
+			showError(errorMessage, error.message);
 		}
 	});
 }
@@ -975,9 +992,11 @@ function setupAddSkillDialog() {
 	if (!dialog || !form) return;
 	const openButtons = document.querySelectorAll(".open-add-skill");
 	const closeButtons = dialog.querySelectorAll(".close-add-skill");
+	const errorMessage = dialog.querySelector("#add-skill-error");
 	openButtons.forEach((openButton) => {
 		openButton.addEventListener("click", () => {
 			form.reset();
+			clearError(errorMessage);
 			dialog.showModal();
 		});
 	});
@@ -986,8 +1005,12 @@ function setupAddSkillDialog() {
 			dialog.close();
 		});
 	});
+	dialog.addEventListener("close", () => {
+		clearError(errorMessage);
+	});
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
+		clearError(errorMessage);
 		const skillData = getSkillFormData(form);
 		try {
 			await api("/api/skills", {
@@ -1017,6 +1040,7 @@ function setupAddSkillDialog() {
 			if (manageSkillsDialog?.open) await loadManageSkills();
 		} catch (error) {
 			console.error("Failed to add skill:", error);
+			showError(errorMessage, error.message);
 		}
 	});
 }
@@ -1037,6 +1061,7 @@ function setupEditSkillDialog() {
 	const form = document.getElementById("edit-skill-form");
 	if (!dialog || !form) return;
 	const closeButtons = dialog.querySelectorAll(".close-edit-skill");
+	const errorMessage = dialog.querySelector("#edit-skill-error");
 	closeButtons.forEach((button) => {
 		button.addEventListener("click", () => {
 			dialog.close();
@@ -1044,9 +1069,11 @@ function setupEditSkillDialog() {
 	});
 	dialog.addEventListener("close", () => {
 		clearEditTarget(dialog);
+		clearError(errorMessage);
 	});
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
+		clearError(errorMessage);
 		const skillId = dialog.dataset.editId;
 		if (!skillId) {
 			console.error("Missing skill id");
@@ -1065,6 +1092,7 @@ function setupEditSkillDialog() {
 			}
 		} catch (error) {
 			console.error("Failed to update skill:", error);
+			showError(errorMessage, error.message);
 		}
 	});
 }
@@ -1177,9 +1205,11 @@ function setupAddContactDialog() {
 	if (!dialog || !form) return;
 	const openButtons = document.querySelectorAll(".open-add-contact");
 	const closeButtons = dialog.querySelectorAll(".close-add-contact");
+	const errorMessage = dialog.querySelector("#add-contact-error");
 	openButtons.forEach((openButton) => {
 		openButton.addEventListener("click", () => {
 			form.reset();
+			clearError(errorMessage);
 			dialog.showModal();
 		});
 	});
@@ -1188,8 +1218,12 @@ function setupAddContactDialog() {
 			dialog.close();
 		});
 	});
+	dialog.addEventListener("close", () => {
+		clearError(errorMessage);
+	});
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
+		clearError(errorMessage);
 		const contactData = getContactFormData(form);
 		try {
 			await api("/api/contacts", {
@@ -1201,6 +1235,7 @@ function setupAddContactDialog() {
 			await reloadCurrentRoute();
 		} catch (error) {
 			console.error("Failed to add contact:", error);
+			showError(errorMessage, error.message);
 		}
 	});
 }
@@ -1210,6 +1245,7 @@ function setupEditContactDialog() {
 	const form = document.getElementById("edit-contact-form");
 	if (!dialog || !form) return;
 	const closeButtons = dialog.querySelectorAll(".close-edit-contact");
+	const errorMessage = dialog.querySelector("#edit-contact-error");
 	closeButtons.forEach((button) => {
 		button.addEventListener("click", () => {
 			dialog.close();
@@ -1217,9 +1253,11 @@ function setupEditContactDialog() {
 	});
 	dialog.addEventListener("close", () => {
 		clearEditTarget(dialog);
+		clearError(errorMessage);
 	});
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
+		clearError(errorMessage);
 		const contactId = dialog.dataset.editId;
 		if (!contactId) {
 			console.error("Missing contact id");
@@ -1235,6 +1273,7 @@ function setupEditContactDialog() {
 			await reloadCurrentRoute();
 		} catch (error) {
 			console.error("Failed to update contact:", error);
+			showError(errorMessage, error.message);
 		}
 	});
 }
@@ -1244,7 +1283,7 @@ function setupEditContactDialog() {
 // ======================================================
 
 function updateDeleteConfirmMessage(dialog) {
-	const message = document.getElementById("delete-confirm-message");
+	const message = dialog.querySelector("#delete-confirm-message");
 	const type = dialog.dataset.deleteType;
 	const detail = dialog.dataset.deleteDetail;
 	if (message) {
@@ -1256,8 +1295,9 @@ function setupDeleteConfirmDialog() {
 	const dialog = document.getElementById("delete-confirm-dialog");
 	const form = document.getElementById("delete-confirm-form");
 	if (!dialog || !form) return;
-	const message = document.getElementById("delete-confirm-message");
 	const closeButtons = dialog.querySelectorAll(".close-delete-confirm");
+	const message = dialog.querySelector("#delete-confirm-message");
+	const errorMessage = dialog.querySelector("#delete-confirm-error");
 	closeButtons.forEach((button) => {
 		button.addEventListener("click", () => {
 			dialog.close();
@@ -1265,9 +1305,11 @@ function setupDeleteConfirmDialog() {
 	});
 	dialog.addEventListener("close", () => {
 		clearDeleteTarget(dialog, message);
+		clearError(errorMessage);
 	});
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
+		clearError(errorMessage);
 		const deleteType = dialog.dataset.deleteType;
 		const deleteId = dialog.dataset.deleteId;
 		try {
@@ -1296,6 +1338,7 @@ function setupDeleteConfirmDialog() {
 			}
 		} catch (error) {
 			console.error("Failed to delete:", error);
+			showError(errorMessage, error.message);
 		}
 	});
 }
