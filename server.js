@@ -90,6 +90,13 @@ const getSkillsByJobId = (jobId) => db.prepare(`
 	ORDER BY s.name ASC
 `).all(jobId);
 
+const getContactsByJobId = (jobId) => db.prepare(`
+	SELECT id, name, title, company, email, linkedin
+	FROM contacts
+	WHERE job_id = ?
+	ORDER BY created_at DESC, id DESC
+`).all(jobId);
+
 const getJobById = (jobId) => {
 	const job = db.prepare(`
 		SELECT *
@@ -127,7 +134,8 @@ app.get("/api/jobs", (_req, res) => {
 	`).all(DEV_USER_ID);
 	const jobsWithSkills = jobs.map((job) => ({
 		...job,
-		skills: getSkillsByJobId(job.id)
+		skills: getSkillsByJobId(job.id),
+		contacts: getContactsByJobId(job.id)
 	}));
 	res.json(jobsWithSkills);
 });

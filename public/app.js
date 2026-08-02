@@ -218,6 +218,7 @@ document.addEventListener("DOMContentLoaded", () => {
 	setupAddApplicationDialog();
 	setupEditApplicationDialog();
 	setupApplicationFilter();
+	setupApplicationExpansion();
 	setupAddSkillDialog();
 	setupManageSkillsDialog();
 	setupEditSkillDialog();
@@ -654,6 +655,106 @@ function filterApplications(jobs, filter) {
 	);
 }
 
+function createApplicationRow(job) {
+	const row = el("tr");
+	row.className = "application-row";
+	row.dataset.applicationId = job.id;
+	row.dataset.applicationCompany = job.company;
+	row.append(
+		el("td", job.company),
+		el("td", job.role),
+		el("td", job.date_applied || "—"),
+		el("td", job.status),
+		el("td", formatSkills(job.skills)),
+		createApplicationExpandCell(job),
+		createApplicationActionsCell()
+	);
+	return row;
+}
+
+function createApplicationExpandCell(job) {
+	const cell = document.createElement("td");
+	cell.className = "application-expand-cell";
+	const container = document.createElement("div");
+	container.className = "expand-button-container";
+	const button = document.createElement("button");
+	button.type = "button";
+	button.className = "expand-application-button";
+	button.setAttribute("aria-label", `Expand ${job.company} details`);
+	button.setAttribute("aria-expanded", "false");
+	const icon = document.createElement("span");
+	icon.className = "expand-icon";
+	icon.setAttribute("aria-hidden", "true");
+	button.append(icon);
+	container.append(button);
+	cell.append(container);
+	return cell;
+}
+
+function createApplicationActionsCell() {
+	const cell = document.createElement("td");
+	cell.className = "application-actions";
+	const actionMenu = createActionMenu({
+		ariaLabel: "Open application actions",
+		editClass: "edit-application",
+		deleteClass: "delete-application"
+	});
+	cell.append(actionMenu);
+	return cell;
+}
+
+function createApplicationDetailRow(job) {
+	const row = el("tr");
+	row.className = "application-detail-row";
+	row.hidden = true;
+	row.dataset.applicationId = job.id;
+	const cell = document.createElement("td");
+	cell.colSpan = 7;
+	const container = document.createElement("div");
+	container.className = "application-details";
+	const notesSection = document.createElement("div");
+	notesSection.className = "application-detail-section";
+	const notesLabel = document.createElement("strong");
+	notesLabel.textContent = "Notes";
+	const notes = document.createElement("p");
+	notes.textContent = job.notes || "No notes added.";
+	notesSection.append(notesLabel, notes);
+	const contactSection = document.createElement("div");
+	contactSection.className = "application-detail-section";
+	const contactLabel = document.createElement("strong");
+	contactLabel.textContent = "Contacts";
+	const contactList =
+	document.createElement("div");
+	contactList.className = "application-contact-list";
+	formatApplicationContacts(job.contacts).forEach((text) => {
+		const contactItem = document.createElement("p");
+		contactItem.className = "application-contact-item";
+		contactItem.textContent = text;
+		contactList.append(contactItem);
+	});
+	contactSection.append(contactLabel, contactList);
+	container.append( notesSection, contactSection);
+	cell.append(container);
+	row.append(cell);
+	return row;
+}
+
+function formatApplicationContacts(contacts) {
+	if (!Array.isArray(contacts) || contacts.length === 0) {
+		return ["No contact linked."];
+	}
+	return contacts.map((contact) =>
+		[
+			contact.name,
+			contact.title,
+			contact.company,
+			contact.email
+		]
+			.filter(Boolean)
+			.join(" · ")
+	);
+}
+
 async function loadApplicationTable(tableBodyId, { filter = "all", limit = null } = {}) {
 	const tbody = document.getElementById(tableBodyId);
 	if (!tbody) return;
@@ -674,27 +775,10 @@ async function loadApplicationTable(tableBodyId, { filter = "all", limit = null 
 			return;
 		}
 		for (const job of jobsToDisplay) {
-			const row = el("tr");
-			row.dataset.applicationId = job.id;
-			row.dataset.applicationCompany = job.company;
-			row.append(
-				el("td", job.company),
-				el("td", job.role),
-				el("td", job.date_applied || "—"),
-				el("td", job.status),
-				el("td", formatSkills(job.skills))
+			tbody.append(
+				createApplicationRow(job),
+				createApplicationDetailRow(job)
 			);
-			// Action menu column
-			const actionCell = document.createElement("td");
-			actionCell.className = "application-actions";
-			const actionMenu = createActionMenu({
-				ariaLabel: "Open application actions",
-				editClass: "edit-application",
-				deleteClass: "delete-application"
-			});
-			actionCell.append(actionMenu);
-			row.append(actionCell);
-			tbody.append(row);
 		}
 	} catch (err) {
 		tbody.append(fullWidthRow(`Could not load applications: ${err.message}`));
@@ -888,6 +972,28 @@ function setupApplicationFilter() {
 				);
 			});
 		await loadApplications();
+	});
+}
+
+function setupApplicationExpansion() {
+	document.addEventListener("click", (event) => {
+		const button = event.target.closest(".expand-application-button");
+		if (!button) return;
+		const row = button.closest(".application-row");
+		if (!row) return;
+		const applicationId = row.dataset.applicationId;
+		if (!applicationId) return;
+		const tbody = row.closest("tbody");
+		const detailRow =
+			tbody?.querySelector(
+				`.application-detail-row[data-application-id="${applicationId}"]`
+			);
+		if (!detailRow) return;
+		const isExpanded = button.getAttribute("aria-expanded") === "true";
+		button.setAttribute("aria-expanded", String(!isExpanded));
+		button.classList.toggle("expanded", !isExpanded);
+		row.classList.toggle("expanded", !isExpanded);
+		detailRow.hidden = isExpanded;
 	});
 }
 

@@ -102,7 +102,7 @@ You have to send the access token to subsequent requests in header like:
 - `GET /api/jobs`
 - URL: `http://localhost:3000/api/jobs`
 
-Expected response: a JSON array of your job applications, newest first, with linked skills.
+Expected response: a JSON array of your job applications, newest first, with linked skills and contacts.
 
 - `POST /api/jobs`
 - URL: `http://localhost:3000/api/jobs`

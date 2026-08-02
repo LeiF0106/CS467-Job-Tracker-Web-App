@@ -1450,3 +1450,90 @@ td{
     outline: 2px solid #111;
     outline-offset: 2px;
 }
+
+/* expand cell */
+
+.expand-application-button {
+	width: 32px;
+	height: 32px;
+	border: none;
+	background: transparent;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	border-radius: 6px;
+	padding: 0;
+}
+
+.expand-icon {
+	width: 8px;
+	height: 8px;
+	border-right: 2px solid #777;
+	border-bottom: 2px solid #777;
+	transform: rotate(45deg);
+	transition: transform 0.2s ease;
+	margin-top: -4px;
+}
+
+.expand-application-button[aria-expanded="true"]
+.expand-icon {
+	transform: rotate(225deg);
+	margin-top: 4px;
+}
+
+.application-expand-cell {
+	width: 50px;
+	text-align: center;
+	padding-left: 0;
+	padding-right: 0;
+}
+
+.application-row td{
+    border-top: 1px solid #ddd;
+}
+
+.application-detail-row td{
+    border-top: none;
+    border-bottom: 1px solid #ddd;
+}
+
+.application-row.expanded td {
+	border-bottom: none;
+}
+
+.application-details{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    padding-bottom: 10px;
+}
+
+.application-detail-section strong{
+    display: block;
+    margin-bottom: 10px;
+    color: #999;
+    font-size: 12px;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.application-detail-section p{
+    margin: 0;
+    color: #444;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.application-contact-list{
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.application-contact-item{
+	margin: 0;
+	color: #444;
+	font-size: 14px;
+	line-height: 1.6;
+}
