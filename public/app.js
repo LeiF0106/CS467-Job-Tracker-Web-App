@@ -235,6 +235,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 	setupAddApplicationDialog();
 	setupEditApplicationDialog();
 	setupApplicationFilter();
+	setupApplicationSearch();
 	setupApplicationExpansion();
 	setupAddSkillDialog();
 	setupManageSkillsDialog();
@@ -682,20 +683,58 @@ async function loadDashboardStats() {
 async function loadApplications() {
 	const activeFilterButton =
 		document.querySelector(".filter-bar button.active");
+	const searchInput =
+		document.querySelector(".topbar input[type='search']");
 	const filter = activeFilterButton?.dataset.filter || "all";
+	const searchTerm = searchInput?.value.trim() || "";
 	await loadApplicationTable(
 		"application-table",
-		{ filter }
+		{ filter, searchTerm }
 	);
 }
 
-function filterApplications(jobs, filter) {
-	if (filter === "all") return jobs;
-	return jobs.filter(
-		(job) =>
+function filterApplications(jobs, filter, searchTerm = "") {
+	const term = searchTerm.toLowerCase();
+	return jobs.filter((job) => {
+		const matchesStatus =
+			filter === "all" ||
 			job.status.toLowerCase() ===
-			filter.toLowerCase()
-	);
+			filter.toLowerCase();
+		const matchesSearch =
+			!term ||
+			job.company.toLowerCase().includes(term) ||
+			job.role.toLowerCase().includes(term) ||
+			job.status?.toLowerCase().includes(term) ||
+			job.date_applied?.toLowerCase().includes(term) ||
+			job.notes?.toLowerCase().includes(term) ||
+			getSkillSearchText(job.skills).includes(term) ||
+			getContactSearchText(job.contacts).includes(term);
+		return matchesStatus && matchesSearch;
+	});
+}
+
+function getSkillSearchText(skills) {
+	return (skills || [])
+		.map((skill) => skill.name)
+		.join(" ")
+		.toLowerCase();
+}
+
+function getContactSearchText(contacts) {
+	return (contacts || [])
+		.map((contact) =>
+			[
+				contact.name,
+				contact.title,
+				contact.company,
+				contact.email,
+				contact.linkedin
+			]
+			.filter(Boolean)
+			.join(" ")
+		)
+		.join(" ")
+		.toLowerCase();
 }
 
 function createApplicationRow(job) {
@@ -798,13 +837,15 @@ function formatApplicationContacts(contacts) {
 	);
 }
 
-async function loadApplicationTable(tableBodyId, { filter = "all", limit = null } = {}) {
+async function loadApplicationTable(
+	tableBodyId, { filter = "all", searchTerm = "", limit = null } = {}
+) {
 	const tbody = document.getElementById(tableBodyId);
 	if (!tbody) return;
 	tbody.replaceChildren();
 	try {
 		const jobs = await api("/api/jobs");
-		const filteredJobs = filterApplications(jobs, filter);
+		const filteredJobs = filterApplications(jobs, filter, searchTerm);
 		const jobsToDisplay =
 			limit == null
 				? filteredJobs
@@ -813,7 +854,7 @@ async function loadApplicationTable(tableBodyId, { filter = "all", limit = null 
 			const message =
 				jobs.length === 0
 					? "No applications yet — add your first one!"
-					: "No applications match this filter.";
+					: "No applications found.";
 			tbody.append(fullWidthRow(message));
 			return;
 		}
@@ -1014,6 +1055,19 @@ function setupApplicationFilter() {
 					button === filterButton
 				);
 			});
+		await loadApplications();
+	});
+}
+
+function setupApplicationSearch() {
+	const form = document.getElementById("search-form");
+	if (!form) return;
+	form.addEventListener("submit", async (event) => {
+		event.preventDefault();
+		if (location.hash !== "#/applications") {
+			window.location.hash = "#/applications";
+			return;
+		}
 		await loadApplications();
 	});
 }
