@@ -123,7 +123,7 @@ const getContactsByJobId = (jobId, userId) => db.prepare(`
 	JOIN jobs j ON j.id = c.job_id
 	WHERE c.job_id = ? AND c.user_id = ? AND j.user_id = ?
 	ORDER BY c.created_at DESC, c.id DESC
-`).all(jobId, userId);
+`).all(jobId, userId, userId);
 
 const getJobById = (jobId, userId) => {
 	const job = db.prepare(`
