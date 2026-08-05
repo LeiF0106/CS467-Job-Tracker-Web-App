@@ -7,7 +7,7 @@ let ACCESS_TOKEN = null;
 // hash routing (#/dashboard) so refresh and back/forward work with no server config
 const ROUTES = {
 	"#/login": { viewId: "view-login", load: null, public: true },
-	"#/register": {viewId: "view-register", load: null, public: true},
+	"#/register": { viewId: "view-register", load: null, public: true },
 	"#/dashboard": { viewId: "view-dashboard", load: loadDashboard },
 	"#/applications": { viewId: "view-applications", load: loadApplications },
 	"#/skills": { viewId: "view-skills", load: loadSkills },
@@ -47,6 +47,24 @@ async function api(path, options = {}) {
 	const contentType = res.headers.get("content-type") || "";
 	if (contentType.includes("application/json")) return res.json();
 	return res.text();
+}
+
+async function refreshAccessToken() {
+	try {
+		const res = await fetch("/refresh", {
+			method: "POST",
+			credentials: "same-origin"
+		});
+		if (!res.ok) {
+			return false;
+		}
+		const data = await res.json();
+		ACCESS_TOKEN = data.accessToken;
+		return true;
+	} catch (error) {
+		console.error("Failed to refresh access token:", error);
+		return false;
+	}
 }
 
 function renderRoute() {
@@ -208,8 +226,7 @@ function showError(errorElement, message) {
 
 window.addEventListener("hashchange", renderRoute);
 
-document.addEventListener("DOMContentLoaded", () => {
-	renderRoute();
+document.addEventListener("DOMContentLoaded", async () => {
 	setupLoginForm();
 	setupRegisterForm();
 	setupLogout();
@@ -225,11 +242,65 @@ document.addEventListener("DOMContentLoaded", () => {
 	setupAddContactDialog();
 	setupEditContactDialog();
 	setupDeleteConfirmDialog();
+	await refreshAccessToken();
+	if (ACCESS_TOKEN) {
+		await loadUserInfo();
+	}
+	renderRoute();
 });
 
 // ======================================================
 // AUTHENTICATION AND PROFILE
 // ======================================================
+
+async function loadUserInfo() {
+	const userAvatar = document.querySelector(".user-avatar");
+	const usernameElement = document.querySelector(".user-menu-username");
+	const metaElement = document.querySelector(".user-menu-meta");
+	try {
+		const profile = await api("/api/profile");
+		if (userAvatar) {
+			userAvatar.textContent = getInitials(profile.username);
+		}
+		if (usernameElement) {
+			usernameElement.textContent = profile.username;
+		}
+		if (metaElement) {
+			metaElement.textContent = profile.created_at
+				? `Joined ${profile.created_at}`
+				: "";
+		}
+	} catch (error) {
+		console.error("Failed to load user info:", error);
+	}
+}
+
+async function loadProfileDialog() {
+	const dialog = document.getElementById("profile-dialog");
+	const form = document.getElementById("profile-form");
+	if (!dialog || !form) return false;
+	try {
+		const profile = await api("/api/profile");
+		const avatar = dialog.querySelector(".profile-avatar");
+		const summaryUsername = dialog.querySelector(".profile-summary-username");
+		const memberSince = dialog.querySelector(".profile-member-since");
+		if (avatar) avatar.textContent = getInitials(profile.username);
+		if (summaryUsername) summaryUsername.textContent = profile.username;
+		if (memberSince && profile.created_at) {
+			memberSince.textContent = `Member since ${profile.created_at}`;
+		}
+		const usernameInput = form.querySelector("#profile-username");
+		if (usernameInput) usernameInput.value = profile.username || "";
+		const passwordInput = form.querySelector("#profile-password");
+		const confirmPasswordInput = form.querySelector("#profile-confirm-password");
+		if (passwordInput) passwordInput.value = "";
+		if (confirmPasswordInput) confirmPasswordInput.value = "";
+		return true;
+	} catch (error) {
+		console.error("Failed to load profile dialog:", error);
+		return false;
+	}
+}
 
 function setupLoginForm() {
 	const form = document.getElementById("login-form");
@@ -251,6 +322,7 @@ function setupLoginForm() {
 				body: JSON.stringify({ username, password})
 			});
 			ACCESS_TOKEN = result.accessToken;
+			await loadUserInfo();
 			form.reset();
 			resetPasswordToggle(
 				"toggle-password-button",
@@ -292,6 +364,7 @@ function setupRegisterForm() {
 				body: JSON.stringify({ username, password })
 			});
 			ACCESS_TOKEN = result.accessToken;
+			await loadUserInfo();
 			form.reset();
 			resetPasswordToggle(
 				"toggle-register-password-button",
@@ -324,45 +397,6 @@ function setupLogout() {
 	});
 }
 
-// ======================================================
-// The current profile dialog is frontend-only.
-// To make it fully functional, the backend should provide:
-//
-// GET /api/me
-// - Protected endpoint
-// - Uses req.user.id from the verified access token
-// - Returns the current user's account information
-// - Expected response:
-//   {
-//     id: 4,
-//     username: "alice",
-//     created_at: "2026-08-01 16:00:00"
-//   }
-//
-// PUT /api/me
-// - Protected endpoint
-// - Uses req.user.id to update the logged-in user
-// - Expected request body:
-//   {
-//     username: "alice2026",
-//     password: "newpassword" // optional
-//   }
-// - If password is omitted or empty, keep the current password
-// - Validate the username and reject duplicate usernames
-// - Hash a new password before storing it
-// - Recommended response:
-//   {
-//     user: {
-//       id: 4,
-//       username: "alice2026",
-//       created_at: "2026-08-01 16:00:00"
-//     },
-//     accessToken: "new-jwt-token"
-//   }
-//
-// A new access token is recommended after changing the
-// username so the JWT contains the updated account data.
-// ======================================================
 function setupProfileDialog() {
 	const dialog = document.querySelector("#profile-dialog");
 	const form = document.querySelector("#profile-form");
@@ -385,7 +419,7 @@ function setupProfileDialog() {
 	dialog.addEventListener("close", () => {
 		clearError(errorMessage);
 	});
-	form.addEventListener("submit", (event) => {
+	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
 		clearError(errorMessage);
 		const usernameInput = form.querySelector("#profile-username");
@@ -404,17 +438,23 @@ function setupProfileDialog() {
 			confirmPasswordInput.focus();
 			return;
 		}
-		// Temporary preview
-		console.log("Save profile:", {
-			username,
-			changePassword: password.length > 0
-		});
-		// Later:
-		// await updateProfile({
-		//     username,
-		//     password: password || undefined
-		// });
-		dialog.close();
+		const payload = { username };
+		if (password.length > 0) {
+			payload.password = password;
+		}
+		try {
+			await api("/api/profile", {
+				method: "PUT",
+				body: JSON.stringify(payload)
+			});
+			passwordInput.value = "";
+			confirmPasswordInput.value = "";
+			await loadUserInfo();
+			dialog.close();
+		} catch (error) {
+			console.error("Failed to update profile:", error);
+			showError(errorMessage, error.message);
+		}
 	});
 }
 
@@ -541,9 +581,12 @@ function setupActionMenus() {
 		}
 		if (openProfileButton) {
 			closeAllActionMenus();
-			// Temporary preview
 			const dialog = document.querySelector("#profile-dialog");
-			if (dialog && !dialog.open) dialog.showModal();
+			if (dialog && !dialog.open) {
+				if (await loadProfileDialog()) {
+					dialog.showModal();
+				}
+			}
 			return;
 		}
 		if (manageSkillsButton) {
