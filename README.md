@@ -102,7 +102,7 @@ You have to send the access token to subsequent requests in header like:
 - `GET /api/jobs`
 - URL: `http://localhost:3000/api/jobs`
 
-Expected response: a JSON array of your job applications, newest first, with linked skills.
+Expected response: a JSON array of your job applications, newest first, with linked skills and contacts.
 
 - `POST /api/jobs`
 - URL: `http://localhost:3000/api/jobs`
@@ -168,6 +168,11 @@ Expected response: a JSON array of your skills, each with `comfort_level` (0-100
 
 Expected response: the created skill as JSON. `comfort_level` is optional (defaults to 0). Returns `409` if the skill already exists.
 
+- `GET /api/skills/:id`
+- URL: `http://localhost:3000/api/skills/:id`
+
+Expected response: a single skill record as JSON. Returns `404` if the skill does not exist.
+
 - `PUT /api/skills/:id`
 - Body: `{"comfort_level": 90}` (both fields optional: `name`, `comfort_level`)
 
@@ -184,6 +189,11 @@ Links the skill to the job, creating the skill first if it does not exist yet. L
 - `DELETE /api/jobs/:jobId/skills/:skillId`
 
 Removes the link between the job and the skill (the skill itself is kept).
+
+- `PUT /api/jobs/:jobId/skills`
+- Body: `{"skill_ids": [1, 2, 3]}`
+
+Replace the current job-skill relationships with the provided skill list.
 
 ## Commands to get started
 

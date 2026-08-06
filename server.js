@@ -109,15 +109,34 @@ app.get("/api/health", (_req, res) => {
 // every /api route below requires a valid access token
 app.use("/api", authenticateToken);
 
-const getJobById = (jobId, userId) => db.prepare(
-	`SELECT j.*,
-	        (SELECT GROUP_CONCAT(s.name, ', ')
-	           FROM job_skills js
-	           JOIN skills s ON s.id = js.skill_id
-	          WHERE js.job_id = j.id) AS skills
-	   FROM jobs j
-	  WHERE j.id = ? AND j.user_id = ?`
-).get(jobId, userId);
+const getSkillsByJobId = (jobId, userId) => db.prepare(`
+	SELECT s.id, s.name
+	FROM job_skills js
+	JOIN skills s ON s.id = js.skill_id
+	WHERE js.job_id = ? AND s.user_id = ?
+	ORDER BY s.name ASC
+`).all(jobId, userId);
+
+const getContactsByJobId = (jobId, userId) => db.prepare(`
+	SELECT c.id, c.name, c.title, c.company, c.email, c.linkedin
+	FROM contacts c
+	JOIN jobs j ON j.id = c.job_id
+	WHERE c.job_id = ? AND c.user_id = ? AND j.user_id = ?
+	ORDER BY c.created_at DESC, c.id DESC
+`).all(jobId, userId, userId);
+
+const getJobById = (jobId, userId) => {
+	const job = db.prepare(`
+		SELECT *
+		FROM jobs
+		WHERE id = ? AND user_id = ?
+	`).get(jobId, userId);
+	if (!job) return undefined;
+	return {
+		...job,
+		skills: getSkillsByJobId(job.id, userId)
+	};
+};
 
 const getContactById = (contactId, userId) => db.prepare(
 	"SELECT * FROM contacts WHERE id = ? AND user_id = ?"
@@ -136,16 +155,17 @@ const normalizeNullableText = (value) => {
 
 app.get("/api/jobs", (_req, res) => {
 	const jobs = db.prepare(`
-		SELECT j.*,
-		       (SELECT GROUP_CONCAT(s.name, ', ')
-		          FROM job_skills js
-		          JOIN skills s ON s.id = js.skill_id
-		         WHERE js.job_id = j.id) AS skills
-		  FROM jobs j
-		 WHERE j.user_id = ?
-		 ORDER BY j.date_applied DESC, j.id DESC
+		SELECT *
+		FROM jobs
+		WHERE user_id = ?
+		ORDER BY date_applied DESC, id DESC
 	`).all(_req.user.id);
-	res.json(jobs);
+	const jobsWithSkills = jobs.map((job) => ({
+		...job,
+		skills: getSkillsByJobId(job.id, _req.user.id),
+		contacts: getContactsByJobId(job.id, _req.user.id)
+	}));
+	res.json(jobsWithSkills);
 });
 
 app.post("/api/jobs", (_req, res) => {
@@ -442,6 +462,76 @@ app.delete("/api/jobs/:jobId/skills/:skillId", (req, res) => {
 	res.status(204).end();
 });
 
+app.put("/api/jobs/:jobId/skills", (req, res) => {
+	const jobId = Number(req.params.jobId);
+	const { skill_ids } = req.body;
+	if (!Number.isInteger(jobId)) {
+		return res.status(400).json({
+			error: "invalid job id"
+		});
+	}
+	if (!Array.isArray(skill_ids)) {
+		return res.status(400).json({
+			error: "skill_ids must be an array"
+		});
+	}
+	const uniqueSkillIds = [...new Set(skill_ids)];
+	const job = getJobById(jobId, req.user.id);
+	if (!job) {
+		return res.status(404).json({
+			error: "job not found"
+		});
+	}
+	if (uniqueSkillIds.length > 0) {
+		const skills = db.prepare(`
+			SELECT id
+			FROM skills
+			WHERE user_id = ?
+			AND id IN (${uniqueSkillIds.map(() => "?").join(",")})
+		`).all(
+			req.user.id,
+			...uniqueSkillIds
+		);
+		if (skills.length !== uniqueSkillIds.length) {
+			return res.status(400).json({ error: "invalid skill id" });
+		}
+	}
+	const currentSkillIds = job.skills.map(
+		(skill) => skill.id
+	);
+	const skillsToAdd = uniqueSkillIds.filter(
+		(id) => !currentSkillIds.includes(id)
+	);
+	const skillsToRemove = currentSkillIds.filter(
+		(id) => !uniqueSkillIds.includes(id)
+	);
+	try {
+		const updateSkills = db.transaction(() => {
+			const remove = db.prepare(`
+				DELETE FROM job_skills
+				WHERE job_id = ?
+				AND skill_id = ?
+			`);
+			for (const skillId of skillsToRemove) {
+				remove.run(jobId, skillId);
+			}
+			const add = db.prepare(`
+				INSERT OR IGNORE INTO job_skills
+				(job_id, skill_id)
+				VALUES (?, ?)
+			`);
+			for (const skillId of skillsToAdd) {
+				add.run(jobId, skillId);
+			}
+		});
+		updateSkills();
+		res.json(getJobById(jobId, req.user.id));
+	} catch (error) {
+		console.error("Failed to update job skills:", error);
+		res.status(500).json({ error: "failed to update skills" });
+	}
+});
+
 app.get("/api/stats", (req, res) => {
 	const stats = db.prepare(`
 		SELECT COUNT(*) AS total,
@@ -603,6 +693,188 @@ app.post("/refresh", (_req, res) => {
 		}
 	})
 });
+
+
+// ======================================================
+// TEMP DEV SAMPLE DATA CREATION
+// Creates a test user and sample application data.
+// Uncomment for frontend testing.
+// Comment out after data is created.
+// Only use an empty/clean/fresh database with this code.
+// Do not run on a database containing existing user data.
+// ======================================================
+/*
+
+// Create test user
+const testPasswordHash = bcrypt.hashSync("password", 10);
+
+const insertUser = db.prepare(`
+	INSERT OR IGNORE INTO users (
+		username,
+		password_hash
+	)
+	VALUES (?, ?)
+`);
+
+insertUser.run("test", testPasswordHash);
+
+const testUser = db.prepare(`
+	SELECT id
+	FROM users
+	WHERE username = ?
+`).get("test");
+
+const TEST_USER_ID = testUser.id;
+
+// Create sample skills
+const sampleSkills = [
+	["Python", 85],
+	["JavaScript", 78],
+	["SQL", 72],
+	["React", 70],
+	["CSS", 65],
+	["Docker", 55],
+	["AWS", 45],
+	["Tableau", 60],
+];
+
+const insertSkill = db.prepare(`
+	INSERT INTO skills (
+		user_id,
+		name,
+		comfort_level
+	)
+	VALUES (?, ?, ?)
+`);
+
+for (const skill of sampleSkills) {
+	insertSkill.run(
+		TEST_USER_ID,
+		skill[0],
+		skill[1]
+	);
+}
+
+// Create sample jobs
+const sampleJobs = [
+	[
+		"Northwind Tech",
+		"Software Engineer Intern",
+		"Interviewing",
+		"2026-06-18"
+	],
+	[
+		"Acme Analytics",
+		"Data Analyst Intern",
+		"Applied",
+		"2026-06-11"
+	],
+	[
+		"Cloudpeak Systems",
+		"Frontend Developer Intern",
+		"Offer",
+		"2026-06-04"
+	],
+];
+
+const insertJob = db.prepare(`
+	INSERT INTO jobs (
+		user_id,
+		company,
+		role,
+		status,
+		date_applied
+	)
+	VALUES (?, ?, ?, ?, ?)
+`);
+
+for (const job of sampleJobs) {
+	insertJob.run(
+		TEST_USER_ID,
+		...job
+	);
+}
+
+// Create job-skill relationships
+const sampleJobSkills = [
+	[1, 1], // Northwind Tech - Python
+	[1, 6], // Northwind Tech - Docker
+	[1, 7], // Northwind Tech - AWS
+
+	[2, 3], // Acme Analytics - SQL
+	[2, 1], // Acme Analytics - Python
+	[2, 8], // Acme Analytics - Tableau
+
+	[3, 2], // Cloudpeak Systems - JavaScript
+	[3, 4], // Cloudpeak Systems - React
+	[3, 5], // Cloudpeak Systems - CSS
+];
+
+const insertJobSkill = db.prepare(`
+	INSERT INTO job_skills (
+		job_id,
+		skill_id
+	)
+	VALUES (?, ?)
+`);
+
+for (const relation of sampleJobSkills) {
+	insertJobSkill.run(...relation);
+}
+
+// Create sample contacts
+const sampleContacts = [
+	[
+		"John Smith",
+		"Senior Engineer",
+		"Northwind Tech",
+		"john.smith@northwindtech.com",
+		"https://www.linkedin.com/in/johnsmith",
+		"Met at campus career fair. Offered to refer.",
+		1
+	],
+	[
+		"Jane Doe",
+		"Recruiting Manager",
+		"Acme Analytics",
+		"jane.doe@acmeanalytics.com",
+		"https://www.linkedin.com/in/janedoe",
+		"Reached out via LinkedIn. Very responsive.",
+		2
+	],
+	[
+		"James Brown",
+		"Engineering Lead",
+		"Cloudpeak Systems",
+		"james.brown@cloudpeak.io",
+		"https://www.linkedin.com/in/jamesbrown",
+		"Alumni connection through university network.",
+		3
+	],
+];
+
+const insertContact = db.prepare(`
+	INSERT INTO contacts (
+		user_id,
+		name,
+		title,
+		company,
+		email,
+		linkedin,
+		notes,
+		job_id
+	)
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+`);
+
+for (const contact of sampleContacts) {
+	insertContact.run(TEST_USER_ID, ...contact);
+}
+
+*/
+// ======================================================
+// END TEMP DEV SAMPLE DATA CREATION
+// ======================================================
 
 
 app.listen(PORT, () => {
