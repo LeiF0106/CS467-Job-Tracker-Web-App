@@ -280,7 +280,7 @@ button{
 
 .logo h2{
     font-size: 17px;
-    font-weight: 800;
+    font-weight: 700;
 }
 
 .topbar input{
@@ -698,34 +698,30 @@ td{
 }
 
 .skill-item{
-    margin-bottom: 14px;
-}
-
-.skill-item:last-child{
-    margin-bottom: 0;
-}
-
-.skill-label{
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 15px;
-    margin-bottom: 7px;
-    color: var(--gray-secondary);
-    font-size: 12px;
+    display:grid;
+    grid-template-columns:110px minmax(100px,1fr) 40px;
+    align-items:center;
+    gap:16px;
+    margin-bottom:18px;
 }
 
 .skill-name{
-    color: var(--black);
-    font-size: 13px;
+    color:var(--black);
+    font-size:13px;
+}
+
+.skill-percentage{
+    color:var(--gray-secondary);
+    font-size:12px;
+    text-align:right;
 }
 
 .percentage-bar{
-    width: 100%;
-    height: 7px;
-    overflow: hidden;
-    background: #ececec;
-    border-radius: 999px;
+    width:100%;
+    height:7px;
+    overflow:hidden;
+    background:var(--gray-light);
+    border-radius:999px;
 }
 
 .percentage{

@@ -1130,21 +1130,19 @@ function renderSkillProficiency(skills) {
 	for (const skill of skills) {
 		const skillItem = document.createElement("div");
 		skillItem.className = "skill-item";
-		const skillLabel = document.createElement("div");
-		skillLabel.className = "skill-label";
 		const skillName = document.createElement("span");
 		skillName.className = "skill-name";
 		skillName.textContent = skill.name;
-		const percentageText = document.createElement("span");
-		percentageText.textContent = `${skill.comfort_level}%`;
-		skillLabel.append(skillName, percentageText);
 		const percentageBar = document.createElement("div");
 		percentageBar.className = "percentage-bar";
 		const percentage = document.createElement("div");
 		percentage.className = "percentage";
 		percentage.style.width = `${skill.comfort_level}%`;
 		percentageBar.append(percentage);
-		skillItem.append(skillLabel, percentageBar);
+		const percentageText = document.createElement("span");
+		percentageText.className = "skill-percentage";
+		percentageText.textContent = `${skill.comfort_level}%`;
+		skillItem.append(skillName, percentageBar, percentageText);
 		container.append(skillItem);
 	}
 }
