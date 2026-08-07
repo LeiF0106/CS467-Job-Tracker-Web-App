@@ -181,13 +181,13 @@ button{
     height: 2px;
     background: var(--gray-muted);
     transform: translate(-50%, -50%) rotate(45deg);
-    opacity: 0;
+    opacity: 1;
     transition: opacity 0.15s ease;
 }
 
 .password-toggle-button.password-visible
 .password-eye-icon::before{
-    opacity: 1;
+    opacity: 0;
 }
 
 .password-eye-icon::after{
